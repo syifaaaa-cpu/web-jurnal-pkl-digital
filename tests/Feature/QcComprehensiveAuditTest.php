@@ -41,13 +41,6 @@ class QcComprehensiveAuditTest extends TestCase
             'tempat_dudi' => 'PT Google Indonesia',
         ]);
 
-        // Simulasikan guru pembimbing telah mengisi nilai laporan sekolah (nilai = 80)
-        Grade::create([
-            'student_id' => $student->id,
-            'nilai_laporan' => 80.0,
-            'catatan_pembimbing' => 'Laporan bab 1 sampai 4 rapi.',
-        ]);
-
         // Mentor mengirimkan 4 pilar nilai industri: rata-rata = 90
         $response = $this->actingAs($mentor)->post(route('mentor.store.nilai'), [
             'student_id' => $student->id,
@@ -60,13 +53,11 @@ class QcComprehensiveAuditTest extends TestCase
 
         $response->assertRedirect();
 
-        // Verifikasi database: nilai DUDI = 90 (bobot 60%) + nilai laporan = 80 (bobot 40%)
-        // Nilai Akhir = (90 * 0.6) + (80 * 0.4) = 54 + 32 = 86 -> Predikat A (>= 85)
+        // Verifikasi database: penilaian 100% dari Mentor DUDI = 90 -> Predikat A (>= 85)
         $grade = Grade::where('student_id', $student->id)->first();
         $this->assertNotNull($grade);
         $this->assertEquals(90.0, (float) $grade->nilai_dudi);
-        $this->assertEquals(80.0, (float) $grade->nilai_laporan);
-        $this->assertEquals(86.0, (float) $grade->nilai_akhir);
+        $this->assertEquals(90.0, (float) $grade->nilai_akhir);
         $this->assertEquals('A', $grade->predikat);
     }
 

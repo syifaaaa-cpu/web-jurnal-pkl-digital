@@ -121,9 +121,8 @@ class MentorController extends Controller
             (float) $request->nilai_inisiatif
         ) / 4;
 
-        // --- LANGKAH 4: Simpan atau Perbarui Nilai DUDI ke Tabel Grades ---
-        $existingGrade = Grade::where('student_id', $student->id)->first();
-        $nilaiLaporan = $existingGrade && $existingGrade->nilai_laporan !== null ? (float) $existingGrade->nilai_laporan : null;
+        // --- LANGKAH 4: Simpan atau Perbarui Nilai DUDI (100% Penilaian oleh Mentor DUDI) ---
+        $calculated = Grade::calculateFinalAndPredicate($nilaiDudi);
 
         $gradeData = [
             'mentor_id' => Auth::id(),
@@ -132,27 +131,11 @@ class MentorController extends Controller
             'nilai_kerjasama' => (float) $request->nilai_kerjasama,
             'nilai_inisiatif' => (float) $request->nilai_inisiatif,
             'nilai_dudi' => round($nilaiDudi, 2),
+            'nilai_akhir' => $calculated['nilai_akhir'],
+            'predikat' => $calculated['predikat'],
             'catatan_mentor' => $request->catatan,
             'updated_at' => now(),
         ];
-
-        // Sinkronisasi Dual-Assessment: Jika nilai laporan sekolah sudah ada, hitung ulang nilai akhir & predikat
-        if ($nilaiLaporan !== null) {
-            $nilaiAkhir = ($nilaiDudi * 0.60) + ($nilaiLaporan * 0.40);
-            $predikat = 'C';
-            if ($nilaiAkhir >= 85) {
-                $predikat = 'A';
-            } elseif ($nilaiAkhir >= 75) {
-                $predikat = 'B';
-            } elseif ($nilaiAkhir >= 60) {
-                $predikat = 'C';
-            } else {
-                $predikat = 'D';
-            }
-
-            $gradeData['nilai_akhir'] = round($nilaiAkhir, 2);
-            $gradeData['predikat'] = $predikat;
-        }
 
         Grade::updateOrInsert(
             ['student_id' => $student->id],

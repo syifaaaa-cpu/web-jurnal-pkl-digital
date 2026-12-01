@@ -62,7 +62,6 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 // B. Role: GURU PEMBIMBING (Sekolah)
 Route::middleware(['auth', 'role:pembimbing'])->group(function () {
     Route::get('/dashboard/pembimbing', [PembimbingController::class, 'index'])->name('dashboard.pembimbing');
-    Route::post('/dashboard/pembimbing/nilai/{id}', [PembimbingController::class, 'updateNilaiLaporan'])->name('pembimbing.update.laporan');
     Route::get('/dashboard/pembimbing/logbook/export/{id}', [PembimbingController::class, 'exportLogbook'])->name('pembimbing.export.logbook')->middleware('throttle:6,1');
     Route::get('/dashboard/pembimbing/export-excel', [PembimbingController::class, 'exportExcel'])->name('pembimbing.export.excel')->middleware('throttle:6,1');
     Route::post('/dashboard/pembimbing/profile/update', [PembimbingController::class, 'updateProfile'])->name('pembimbing.update.profile');
@@ -89,4 +88,5 @@ Route::middleware(['auth', 'role:siswa'])->group(function () {
 // E. Rute Bersama yang Memerlukan Login
 Route::middleware(['auth'])->group(function () {
     Route::get('/export/sertifikat', [AdminController::class, 'exportSertifikat'])->name('export.sertifikat')->middleware('throttle:6,1');
+    Route::get('/attendance/{attendance}/photo', [AttendanceController::class, 'showPhoto'])->name('attendance.photo');
 });

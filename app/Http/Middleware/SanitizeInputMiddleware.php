@@ -19,6 +19,7 @@ class SanitizeInputMiddleware
         'current_password',
         'new_password',
         'new_password_confirmation',
+        'foto_realtime',
         '_token',
     ];
 

@@ -43,7 +43,7 @@
         }
     </script>
 </head>
-<body class="bg-slate-50 text-slate-900 font-sans antialiased overflow-x-hidden selection:bg-primary selection:text-white">
+<body class="bg-white text-slate-900 font-sans antialiased overflow-x-hidden selection:bg-primary selection:text-white">
 
     <!-- 1. TOP NAVBAR -->
     <nav x-data="{ mobileMenuOpen: false }" class="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-sm shadow-sm">
@@ -64,9 +64,9 @@
             </div>
 
             <div class="flex items-center gap-2 shrink-0">
-                <a href="/login" class="bg-primary hover:bg-third text-white px-5 py-2.5 min-h-[44px] rounded-lg text-sm font-semibold transition-colors flex items-center gap-2 cursor-pointer">
+                <a href="/login" class="bg-primary hover:bg-third text-white px-5 sm:px-6 py-2.5 min-h-[44px] sm:min-h-[40px] rounded-lg text-sm font-semibold leading-none shadow-sm hover:shadow-md hover:-translate-y-px transition-all duration-200 inline-flex items-center justify-center gap-2 group cursor-pointer">
                     <span>Masuk</span>
-                    <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+                    <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-0.5 transition-transform duration-200" aria-hidden="true"></i>
                 </a>
                 <button type="button" @click="mobileMenuOpen = !mobileMenuOpen" :aria-expanded="mobileMenuOpen"
                     class="md:hidden min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
@@ -112,22 +112,22 @@
     </nav>
 
     <!-- 2. HERO HEADER -->
-    <header class="relative overflow-hidden text-white pt-28 sm:pt-32 pb-24 sm:pb-28 bg-slate-900">
+    <header class="relative overflow-hidden text-white pt-36 sm:pt-44 pb-40 sm:pb-52 bg-slate-900">
         <div class="absolute inset-0 bg-cover bg-center z-0" style="background-image: url('{{ asset('images/smkn 1 depok.jpg') }}');"></div>
         <div class="absolute inset-0 bg-slate-950/75 z-0"></div>
 
         <div class="max-w-4xl mx-auto px-4 sm:px-6 text-center relative z-10 space-y-5">
-            <p class="text-xs sm:text-sm font-semibold text-blue-200 tracking-wide">
+            <p class="text-sm sm:text-base font-semibold text-blue-200 tracking-wide">
                 SMK Negeri 1 Depok
             </p>
-            <h1 class="text-2xl sm:text-3xl lg:text-4xl font-bold text-white leading-tight tracking-tight">
+            <h1 class="text-3xl sm:text-4xl lg:text-[2.75rem] font-bold text-white leading-tight tracking-tight">
                 Transformasi Digital Monitoring PKL Tanpa Batas
             </h1>
             <p class="text-slate-200 text-sm sm:text-base leading-relaxed max-w-2xl mx-auto">
                 Permudah pencatatan absensi harian berbasis GPS, jurnal kegiatan magang, hingga rekapitulasi nilai akhir secara real-time dan terintegrasi antara sekolah dan industri.
             </p>
             <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 pt-2">
-                <a href="/login" class="w-full sm:w-auto min-h-[44px] bg-secondary hover:bg-blue-700 text-white px-7 py-3 rounded-lg font-semibold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer">
+                <a href="/login" class="w-full sm:w-auto min-h-[44px] bg-primary hover:bg-third text-white px-7 py-3 rounded-lg font-semibold text-sm shadow-sm hover:shadow-md transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer">
                     <span>Masuk ke Sistem</span>
                     <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
                 </a>
@@ -139,11 +139,11 @@
     </header>
 
     <!-- 3. LAYANAN & CARA KERJA -->
-    <section id="services" class="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 -mt-12 pb-16 scroll-mt-20">
+    <section id="services" class="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 -mt-20 sm:-mt-28 pb-16 scroll-mt-20">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div class="lg:col-span-4 bg-primary text-white p-6 sm:p-7 rounded-xl shadow-sm relative overflow-hidden flex flex-col justify-between min-h-[210px]">
-                <div class="absolute inset-0 bg-cover bg-center z-0 opacity-15" style="background-image: url('{{ asset('images/profil.png') }}');"></div>
-                <div class="absolute inset-0 bg-primary/90 z-0"></div>
+                <div class="absolute inset-0 bg-cover bg-center z-0" style="background-image: url('{{ asset('images/profil.png') }}');"></div>
+                <div class="absolute inset-0 bg-gradient-to-br from-primary/85 via-primary/75 to-primary/80 z-0"></div>
                 <div class="relative z-10 flex items-center justify-between">
                     <span class="text-xs font-semibold uppercase tracking-wide text-blue-200">Alur Kerja</span>
                     <i data-lucide="layers" class="w-5 h-5 text-blue-200" aria-hidden="true"></i>
@@ -187,7 +187,7 @@
                             <i data-lucide="bar-chart-3" class="w-5 h-5" aria-hidden="true"></i>
                         </div>
                         <h3 class="font-bold text-slate-900 text-base mb-2">Rekap Nilai</h3>
-                        <p class="text-sm text-slate-600 leading-relaxed">Kalkulasi otomatis bobot ganda (60% DUDI + 40% Sekolah) beserta sertifikat kelulusan resmi.</p>
+                        <p class="text-sm text-slate-600 leading-relaxed">Penilaian kompetensi industri langsung oleh Mentor DUDI beserta sertifikat kelulusan resmi.</p>
                     </div>
                 </div>
             </div>
@@ -238,7 +238,7 @@
     </section>
 
     <!-- 5. FITUR UTAMA PLATFORM & KEUNGGULAN TERPADU -->
-    <section id="features" x-data="{ activeRole: 'siswa' }" class="py-16 sm:py-20 bg-slate-50 scroll-mt-20">
+    <section id="features" x-data="{ activeRole: 'siswa' }" class="py-16 sm:py-20 bg-white scroll-mt-20">
         <div class="max-w-7xl mx-auto px-4 sm:px-6">
             <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
                 <div class="space-y-2 max-w-2xl">
@@ -348,8 +348,8 @@
                         <div class="w-10 h-10 rounded-lg bg-slate-100 text-primary flex items-center justify-center mb-4">
                             <i data-lucide="clipboard-list" class="w-5 h-5" aria-hidden="true"></i>
                         </div>
-                        <h3 class="font-bold text-slate-900 text-base sm:text-lg mb-2">Input Nilai Laporan &amp; Ekspor</h3>
-                        <p class="text-sm text-slate-600 leading-relaxed">Input nilai naskah laporan sekolah (40%) untuk kalkulasi nilai akhir otomatis serta ekspor rekap CSV/Word.</p>
+                        <h3 class="font-bold text-slate-900 text-base sm:text-lg mb-2">Rekap Nilai &amp; Ekspor Laporan</h3>
+                        <p class="text-sm text-slate-600 leading-relaxed">Pantau hasil penilaian akhir dari Mentor DUDI serta ekspor rekapitulasi nilai dalam format CSV dan Word.</p>
                     </div>
                     <div class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-secondary">
                         <i data-lucide="check" class="w-4 h-4" aria-hidden="true"></i><span>Format laporan resmi otomatis</span>
@@ -391,7 +391,7 @@
                             <i data-lucide="award" class="w-5 h-5" aria-hidden="true"></i>
                         </div>
                         <h3 class="font-bold text-slate-900 text-base sm:text-lg mb-2">Penilaian Kinerja Industri</h3>
-                        <p class="text-sm text-slate-600 leading-relaxed">Input 4 pilar kompetensi teknis, disiplin, kerjasama, dan inisiatif siswa ke formulir evaluasi digital (bobot 60%).</p>
+                        <p class="text-sm text-slate-600 leading-relaxed">Input 4 pilar kompetensi teknis, disiplin, kerjasama, dan inisiatif siswa ke formulir evaluasi digital sebagai nilai akhir PKL.</p>
                     </div>
                     <div class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-secondary">
                         <i data-lucide="check" class="w-4 h-4" aria-hidden="true"></i><span>Sinkronisasi nilai akhir otomatis</span>
@@ -402,38 +402,38 @@
             <!-- KEUNGGULAN PLATFORM TERPADU -->
             <div class="mt-14">
                 <div class="mb-8 space-y-1">
-                    <h3 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">Keunggulan Platform Terpadu</h3>
-                    <p class="text-sm text-slate-600">Standar keamanan data dan fleksibilitas akses di seluruh perangkat.</p>
+                    <h3 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">Keunggulan Utama</h3>
+                    <p class="text-sm text-slate-600">Mudah digunakan dari berbagai perangkat, aman, dan praktis.</p>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <div class="bg-white rounded-xl p-5 shadow-sm space-y-4">
                         <div class="w-full h-44 bg-slate-100 rounded-lg overflow-hidden">
-                            <img src="{{ asset('images/multi-device.jpg') }}" alt="Akses Multi-Device" class="w-full h-full object-cover">
+                            <img src="{{ asset('images/multi-device.jpg') }}" alt="Bisa Dibuka di HP & Laptop" class="w-full h-full object-cover">
                         </div>
                         <div class="space-y-1.5">
-                            <h4 class="font-bold text-base text-slate-900">Akses Multi-Device</h4>
-                            <p class="text-sm text-slate-600 leading-relaxed">Dapat diakses dengan mudah melalui smartphone Android &amp; iOS maupun komputer, kapan saja dan di mana saja.</p>
+                            <h4 class="font-bold text-base text-slate-900">Bisa Dibuka di HP &amp; Laptop</h4>
+                            <p class="text-sm text-slate-600 leading-relaxed">Cukup buka lewat browser di HP Android, iPhone, atau laptop—kapan saja dan di mana saja.</p>
                         </div>
                     </div>
 
                     <div class="bg-white rounded-xl p-5 shadow-sm space-y-4">
                         <div class="w-full h-44 bg-slate-100 rounded-lg overflow-hidden">
-                            <img src="{{ asset('images/keamanan.jpg') }}" alt="Validasi & Keamanan" class="w-full h-full object-cover">
+                            <img src="{{ asset('images/keamanan.jpg') }}" alt="Absensi Akurat & Data Aman" class="w-full h-full object-cover">
                         </div>
                         <div class="space-y-1.5">
-                            <h4 class="font-bold text-base text-slate-900">Validasi &amp; Keamanan</h4>
-                            <p class="text-sm text-slate-600 leading-relaxed">Penguncian koordinat DUDI berbasis geofence GPS dan otorisasi berbasis peran (RBAC) yang ketat.</p>
+                            <h4 class="font-bold text-base text-slate-900">Absensi Akurat &amp; Data Aman</h4>
+                            <p class="text-sm text-slate-600 leading-relaxed">Kehadiran dicek otomatis lewat lokasi GPS tempat PKL dan foto kamera langsung, serta data terlindungi sesuai peran pengguna.</p>
                         </div>
                     </div>
 
                     <div class="bg-white rounded-xl p-5 shadow-sm space-y-4">
                         <div class="w-full h-44 bg-slate-100 rounded-lg overflow-hidden">
-                            <img src="{{ asset('images/laporan.jpg') }}" alt="Ekspor Laporan Otomatis" class="w-full h-full object-cover">
+                            <img src="{{ asset('images/laporan.jpg') }}" alt="Cetak Laporan & Sertifikat Praktis" class="w-full h-full object-cover">
                         </div>
                         <div class="space-y-1.5">
-                            <h4 class="font-bold text-base text-slate-900">Ekspor Laporan Otomatis</h4>
-                            <p class="text-sm text-slate-600 leading-relaxed">Cetak laporan kegiatan harian, sertifikat kelulusan resmi, dan rekap nilai CSV terstandar dinas.</p>
+                            <h4 class="font-bold text-base text-slate-900">Cetak Laporan &amp; Sertifikat Praktis</h4>
+                            <p class="text-sm text-slate-600 leading-relaxed">Unduh catatan kegiatan harian, rekap nilai akhir, dan sertifikat PKL resmi hanya dengan sekali klik.</p>
                         </div>
                     </div>
                 </div>
@@ -489,8 +489,8 @@
         </div>
     </section>
 
-    <!-- 7. FAQ ACCORDION (ALPINE.JS) -->
-    <section id="faq" x-data="{ activeFaq: null }" class="py-16 sm:py-20 bg-slate-50 scroll-mt-20">
+    <!-- 7. FAQ ACCORDION -->
+    <section id="faq" class="py-16 sm:py-20 bg-white scroll-mt-20">
         <div class="max-w-7xl mx-auto px-4 sm:px-6">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
                 <div class="lg:col-span-5 space-y-4">
@@ -508,62 +508,78 @@
 
                 <div class="lg:col-span-7 space-y-3">
                     <!-- FAQ 1 -->
-                    <div class="bg-white rounded-xl shadow-sm overflow-hidden">
-                        <button type="button" @click="activeFaq = (activeFaq === 1 ? null : 1)" :aria-expanded="activeFaq === 1"
+                    <div class="bg-white rounded-xl shadow-sm overflow-hidden" data-faq-item>
+                        <button type="button" data-faq-trigger aria-expanded="false" aria-controls="faq-panel-1"
                             class="w-full min-h-[44px] flex items-center justify-between p-5 text-left hover:bg-slate-50 transition-colors cursor-pointer gap-4">
                             <span class="font-semibold text-slate-900 text-sm sm:text-base">Bagaimana cara siswa melakukan absensi harian PKL?</span>
-                            <span :class="activeFaq === 1 ? 'bg-primary text-white rotate-180' : 'bg-slate-100 text-slate-600'"
-                                class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-transform duration-200">
+                            <span data-faq-icon
+                                class="w-9 h-9 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0 transition-all duration-200">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path></svg>
                             </span>
                         </button>
-                        <div x-show="activeFaq === 1" x-cloak class="px-5 pb-5 text-slate-600 text-sm leading-relaxed">
-                            Siswa dapat melakukan absensi langsung melalui menu <b>Attendance</b> di dashboard masing-masing. Sistem menggunakan validasi otomatis (GPS koordinat kantor DUDI radius 150 meter dan waktu real-time) yang terhubung langsung dengan sekolah dan pembimbing DUDI.
+                        <div id="faq-panel-1" data-faq-panel class="grid grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity] duration-200 ease-out">
+                            <div class="overflow-hidden">
+                                <div class="px-5 pb-5 text-slate-600 text-sm leading-relaxed">
+                                    Siswa dapat melakukan absensi langsung melalui menu <b>Attendance</b> di dashboard masing-masing. Sistem menggunakan validasi otomatis (GPS koordinat kantor DUDI radius 150 meter dan waktu real-time) yang terhubung langsung dengan sekolah dan pembimbing DUDI.
+                                </div>
+                            </div>
                         </div>
                     </div>
 
                     <!-- FAQ 2 -->
-                    <div class="bg-white rounded-xl shadow-sm overflow-hidden">
-                        <button type="button" @click="activeFaq = (activeFaq === 2 ? null : 2)" :aria-expanded="activeFaq === 2"
+                    <div class="bg-white rounded-xl shadow-sm overflow-hidden" data-faq-item>
+                        <button type="button" data-faq-trigger aria-expanded="false" aria-controls="faq-panel-2"
                             class="w-full min-h-[44px] flex items-center justify-between p-5 text-left hover:bg-slate-50 transition-colors cursor-pointer gap-4">
                             <span class="font-semibold text-slate-900 text-sm sm:text-base">Kapan batas waktu pengunggahan logbook atau jurnal harian?</span>
-                            <span :class="activeFaq === 2 ? 'bg-primary text-white rotate-180' : 'bg-slate-100 text-slate-600'"
-                                class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-transform duration-200">
+                            <span data-faq-icon
+                                class="w-9 h-9 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0 transition-all duration-200">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path></svg>
                             </span>
                         </button>
-                        <div x-show="activeFaq === 2" x-cloak class="px-5 pb-5 text-slate-600 text-sm leading-relaxed">
-                            Batas pengunggahan logbook harian disesuaikan dengan kebijakan sekolah atau tenggat waktu pekanan (setiap hari Jumat pukul 21:00 WIB). Pastikan mentor industri sudah memberikan persetujuan (approval) sebelum batas waktu berakhir.
+                        <div id="faq-panel-2" data-faq-panel class="grid grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity] duration-200 ease-out">
+                            <div class="overflow-hidden">
+                                <div class="px-5 pb-5 text-slate-600 text-sm leading-relaxed">
+                                    Batas pengunggahan logbook harian disesuaikan dengan kebijakan sekolah atau tenggat waktu pekanan (setiap hari Jumat pukul 21:00 WIB). Pastikan mentor industri sudah memberikan persetujuan (approval) sebelum batas waktu berakhir.
+                                </div>
+                            </div>
                         </div>
                     </div>
 
                     <!-- FAQ 3 -->
-                    <div class="bg-white rounded-xl shadow-sm overflow-hidden">
-                        <button type="button" @click="activeFaq = (activeFaq === 3 ? null : 3)" :aria-expanded="activeFaq === 3"
+                    <div class="bg-white rounded-xl shadow-sm overflow-hidden" data-faq-item>
+                        <button type="button" data-faq-trigger aria-expanded="false" aria-controls="faq-panel-3"
                             class="w-full min-h-[44px] flex items-center justify-between p-5 text-left hover:bg-slate-50 transition-colors cursor-pointer gap-4">
                             <span class="font-semibold text-slate-900 text-sm sm:text-base">Bagaimana cara guru pembimbing memantau siswa bimbingannya?</span>
-                            <span :class="activeFaq === 3 ? 'bg-primary text-white rotate-180' : 'bg-slate-100 text-slate-600'"
-                                class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-transform duration-200">
+                            <span data-faq-icon
+                                class="w-9 h-9 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0 transition-all duration-200">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path></svg>
                             </span>
                         </button>
-                        <div x-show="activeFaq === 3" x-cloak class="px-5 pb-5 text-slate-600 text-sm leading-relaxed">
-                            Guru pembimbing dapat masuk ke Dashboard Guru, memilih menu <b>Monitoring Siswa</b> atau <b>DUDI &amp; Penempatan</b> untuk melihat rekapitulasi kehadiran, progres pekerjaan harian di industri, serta mengunduh rekap logbook bimbingan.
+                        <div id="faq-panel-3" data-faq-panel class="grid grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity] duration-200 ease-out">
+                            <div class="overflow-hidden">
+                                <div class="px-5 pb-5 text-slate-600 text-sm leading-relaxed">
+                                    Guru pembimbing dapat masuk ke Dashboard Guru, memilih menu <b>Monitoring Siswa</b> atau <b>DUDI &amp; Penempatan</b> untuk melihat rekapitulasi kehadiran, progres pekerjaan harian di industri, serta mengunduh rekap logbook bimbingan.
+                                </div>
+                            </div>
                         </div>
                     </div>
 
                     <!-- FAQ 4 -->
-                    <div class="bg-white rounded-xl shadow-sm overflow-hidden">
-                        <button type="button" @click="activeFaq = (activeFaq === 4 ? null : 4)" :aria-expanded="activeFaq === 4"
+                    <div class="bg-white rounded-xl shadow-sm overflow-hidden" data-faq-item>
+                        <button type="button" data-faq-trigger aria-expanded="false" aria-controls="faq-panel-4"
                             class="w-full min-h-[44px] flex items-center justify-between p-5 text-left hover:bg-slate-50 transition-colors cursor-pointer gap-4">
                             <span class="font-semibold text-slate-900 text-sm sm:text-base">Bagaimana mekanisme penghitungan nilai akhir PKL?</span>
-                            <span :class="activeFaq === 4 ? 'bg-primary text-white rotate-180' : 'bg-slate-100 text-slate-600'"
-                                class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-transform duration-200">
+                            <span data-faq-icon
+                                class="w-9 h-9 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0 transition-all duration-200">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path></svg>
                             </span>
                         </button>
-                        <div x-show="activeFaq === 4" x-cloak class="px-5 pb-5 text-slate-600 text-sm leading-relaxed">
-                            Sistem menerapkan penilaian ganda (Dual-Assessment): 60% dari evaluasi 4 pilar kompetensi Mentor Industri (DUDIKA) dan 40% dari nilai naskah laporan Guru Pembimbing Sekolah, yang langsung terkonversi menjadi predikat resmi dan sertifikat PKL.
+                        <div id="faq-panel-4" data-faq-panel class="grid grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity] duration-200 ease-out">
+                            <div class="overflow-hidden">
+                                <div class="px-5 pb-5 text-slate-600 text-sm leading-relaxed">
+                                    Penilaian akhir PKL diberikan sepenuhnya oleh Mentor Industri (DUDIKA) berdasarkan 4 pilar kompetensi (teknis, disiplin, kerjasama, dan inisiatif), yang langsung terkonversi menjadi predikat resmi dan sertifikat PKL.
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -575,8 +591,8 @@
     <section class="py-12 sm:py-16 bg-white">
         <div class="max-w-7xl mx-auto px-4 sm:px-6">
             <div class="rounded-xl bg-primary text-white p-6 sm:p-10 shadow-sm relative overflow-hidden">
-                <div class="absolute inset-0 bg-cover bg-center z-0 opacity-15" style="background-image: url('{{ asset('images/profil.png') }}');"></div>
-                <div class="absolute inset-0 bg-primary/90 z-0"></div>
+                <div class="absolute inset-0 bg-cover bg-center z-0" style="background-image: url('{{ asset('images/profil.png') }}');"></div>
+                <div class="absolute inset-0 bg-gradient-to-r from-primary/85 via-primary/75 to-primary/80 z-0"></div>
 
                 <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                     <div class="space-y-2 max-w-2xl">
@@ -592,7 +608,7 @@
                             <i data-lucide="log-in" class="w-4 h-4" aria-hidden="true"></i>
                             <span>Masuk ke Portal</span>
                         </a>
-                        <a href="https://wa.me/6287744445006" target="_blank" rel="noopener noreferrer" class="min-h-[44px] bg-third hover:bg-secondary text-white px-6 py-3 rounded-lg font-semibold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer">
+                        <a href="https://wa.me/62877444450066" target="_blank" rel="noopener noreferrer" class="min-h-[44px] bg-third hover:bg-secondary text-white px-6 py-3 rounded-lg font-semibold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer">
                             <i data-lucide="message-circle" class="w-4 h-4 text-emerald-300" aria-hidden="true"></i>
                             <span>Bantuan WhatsApp</span>
                         </a>
@@ -645,7 +661,7 @@
                     </li>
                     <li class="flex items-center gap-2.5">
                         <i data-lucide="message-circle" class="w-4 h-4 text-blue-400 shrink-0" aria-hidden="true"></i>
-                        <span>0877-4444-5006 (WhatsApp Chat)</span>
+                        <a href="https://wa.me/62877444450066" target="_blank" rel="noopener noreferrer" class="hover:underline text-white">0877444450066 (WhatsApp)</a>
                     </li>
                     <li class="flex items-center gap-2.5">
                         <i data-lucide="mail" class="w-4 h-4 text-blue-400 shrink-0" aria-hidden="true"></i>
@@ -667,6 +683,32 @@
         if (window.lucide) {
             lucide.createIcons();
         }
+
+        document.querySelectorAll('[data-faq-trigger]').forEach((trigger) => {
+            trigger.addEventListener('click', () => {
+                const currentItem = trigger.closest('[data-faq-item]');
+                const isOpen = trigger.getAttribute('aria-expanded') === 'true';
+
+                document.querySelectorAll('[data-faq-item]').forEach((item) => {
+                    const btn = item.querySelector('[data-faq-trigger]');
+                    const panel = item.querySelector('[data-faq-panel]');
+                    const icon = item.querySelector('[data-faq-icon]');
+                    const shouldOpen = item === currentItem && !isOpen;
+
+                    btn.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+                    panel.classList.toggle('grid-rows-[1fr]', shouldOpen);
+                    panel.classList.toggle('opacity-100', shouldOpen);
+                    panel.classList.toggle('grid-rows-[0fr]', !shouldOpen);
+                    panel.classList.toggle('opacity-0', !shouldOpen);
+
+                    icon.classList.toggle('bg-primary', shouldOpen);
+                    icon.classList.toggle('text-white', shouldOpen);
+                    icon.classList.toggle('rotate-180', shouldOpen);
+                    icon.classList.toggle('bg-slate-100', !shouldOpen);
+                    icon.classList.toggle('text-slate-600', !shouldOpen);
+                });
+            });
+        });
     </script>
 </body>
 </html>

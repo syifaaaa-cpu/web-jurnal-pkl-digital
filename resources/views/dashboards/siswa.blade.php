@@ -75,10 +75,11 @@
         allHistoryOpen: false,
         modalType: 'masuk',
         attendanceStatus: 'Hadir',
+        photoCaptured: false,
         titles: {
             dashboard: 'Dashboard Siswa',
-            attendance: 'Presensi & Geotagging',
-            reports: 'Reports & Logbook',
+            attendance: 'Presensi',
+            reports: 'Laporan & Logbook',
             settings: 'Pengaturan Akun'
         },
         selectTab(tab) {
@@ -95,19 +96,42 @@
         openAttendance(type) {
             this.modalType = type;
             this.attendanceStatus = 'Hadir';
+            this.photoCaptured = false;
             this.modalOpen = true;
             this.$nextTick(() => {
                 if (window.lucide) lucide.createIcons();
                 if (typeof initAttendanceModalGps === 'function') initAttendanceModalGps(type);
+                if (type !== 'pulang' && typeof CameraHelper !== 'undefined') {
+                    CameraHelper.reset();
+                    CameraHelper.start();
+                }
             });
+        },
+        closeAttendance() {
+            this.modalOpen = false;
+            if (typeof CameraHelper !== 'undefined') {
+                CameraHelper.stop();
+            }
         }
     }"
-    x-init="$nextTick(() => {
-        if (window.lucide) lucide.createIcons();
-        if (activeTab === 'settings' && activeSub === 'profile' && typeof ensureDudiMapReady === 'function') {
-            ensureDudiMapReady();
-        }
-    })">
+    x-init="
+        $watch('attendanceStatus', (val) => {
+            if (!modalOpen || modalType === 'pulang' || typeof CameraHelper === 'undefined') return;
+            if (val === 'Hadir') {
+                CameraHelper.start();
+            } else {
+                CameraHelper.stop();
+                CameraHelper.reset();
+                photoCaptured = false;
+            }
+        });
+        $nextTick(() => {
+            if (window.lucide) lucide.createIcons();
+            if (activeTab === 'settings' && activeSub === 'profile' && typeof ensureDudiMapReady === 'function') {
+                ensureDudiMapReady();
+            }
+        });
+    ">
 
     <!-- MOBILE DRAWER OVERLAY -->
     <div id="sidebar-overlay" x-show="sidebarOpen" x-cloak @click="sidebarOpen = false"
@@ -145,12 +169,12 @@
                 <a href="#attendance" @click.prevent="selectTab('attendance')" id="nav-attendance"
                     :class="activeTab === 'attendance' ? 'bg-secondary text-white font-semibold shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white'"
                     class="menu-item min-h-[44px] flex items-center gap-3 px-4 py-2.5 rounded-xl transition-colors">
-                    <i data-lucide="calendar-check" class="w-4 h-4"></i> Attendance
+                    <i data-lucide="calendar-check" class="w-4 h-4"></i> Presensi
                 </a>
                 <a href="#reports" @click.prevent="selectTab('reports')" id="nav-reports"
                     :class="activeTab === 'reports' ? 'bg-secondary text-white font-semibold shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white'"
                     class="menu-item min-h-[44px] flex items-center gap-3 px-4 py-2.5 rounded-xl transition-colors">
-                    <i data-lucide="file-text" class="w-4 h-4"></i> Reports &amp; Logbook
+                    <i data-lucide="file-text" class="w-4 h-4"></i> Laporan &amp; Logbook
                 </a>
                 <a href="#settings" @click.prevent="selectTab('settings')" id="nav-settings"
                     :class="activeTab === 'settings' ? 'bg-secondary text-white font-semibold shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white'"
@@ -165,7 +189,8 @@
                     @csrf
                     <button type="submit"
                         class="w-full min-h-[44px] flex items-center gap-3 px-4 py-2.5 rounded-xl text-red-200 hover:bg-red-500/20 hover:text-white transition text-sm font-semibold">
-                        <i data-lucide="log-out" class="w-4 h-4"></i> Keluar Aplikasi
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                        <span>Keluar</span>
                     </button>
                 </form>
             </div>
@@ -387,7 +412,7 @@
                                 <h3 class="font-bold text-base sm:text-lg text-slate-900 flex items-center gap-2">
                                     <i data-lucide="award" class="w-4 h-4 text-secondary"></i> Rekap Penilaian Akhir &amp; Sertifikat PKL
                                 </h3>
-                                <p class="text-xs sm:text-sm text-slate-500">Sistem penilaian ganda: Nilai Industri DUDI (60%) dan Nilai Laporan Sekolah (40%).</p>
+                                <p class="text-xs sm:text-sm text-slate-500">Penilaian akhir diberikan langsung oleh Mentor DUDI berdasarkan kompetensi industri.</p>
                             </div>
                             @if(isset($grade) && $grade->nilai_akhir !== null)
                                 <a href="{{ route('export.sertifikat') }}"
@@ -397,21 +422,13 @@
                             @endif
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                             <div class="bg-slate-50 p-4 rounded-xl">
-                                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide block">Nilai DUDI (60%)</span>
+                                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide block">Nilai Mentor DUDI</span>
                                 <span class="text-xl font-bold text-slate-900 mt-1 block tabular-nums">
                                     {{ isset($grade) && $grade->nilai_dudi !== null ? number_format($grade->nilai_dudi, 1) : 'Belum Ada' }}
                                 </span>
-                                <span class="text-xs text-slate-500">Dari Pembimbing Lapangan</span>
-                            </div>
-
-                            <div class="bg-slate-50 p-4 rounded-xl">
-                                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide block">Nilai Laporan (40%)</span>
-                                <span class="text-xl font-bold text-slate-900 mt-1 block tabular-nums">
-                                    {{ isset($grade) && $grade->nilai_laporan !== null ? number_format($grade->nilai_laporan, 1) : 'Belum Ada' }}
-                                </span>
-                                <span class="text-xs text-slate-500">Dari Pembimbing Sekolah</span>
+                                <span class="text-xs text-slate-500">Rata-rata 4 Pilar Kompetensi</span>
                             </div>
 
                             <div class="bg-blue-50 p-4 rounded-xl">
@@ -495,7 +512,7 @@
                     <!-- HEADER SECTION & TOMBOL -->
                     <div class="bg-white p-5 sm:p-6 rounded-xl shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                         <div class="space-y-1">
-                            <h3 class="text-lg sm:text-xl font-bold text-slate-900">Presensi &amp; Geotagging PKL</h3>
+                            <h3 class="text-lg sm:text-xl font-bold text-slate-900">Presensi PKL</h3>
                             <p class="text-xs sm:text-sm text-slate-500">Penempatan DUDI: <span class="font-semibold text-secondary">{{ $user->tempat_dudi ?? 'Belum diatur di Settings' }}</span></p>
                         </div>
 
@@ -553,7 +570,7 @@
                     <div class="bg-white p-5 sm:p-6 rounded-xl shadow-sm space-y-5">
                         <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                             <div>
-                                <h4 class="font-bold text-base sm:text-lg text-slate-900">Riwayat Presensi Geotagging</h4>
+                                <h4 class="font-bold text-base sm:text-lg text-slate-900">Riwayat Presensi</h4>
                                 <p class="text-xs sm:text-sm text-slate-500">Catatan log kehadiran harian di lokasi perusahaan penempatan.</p>
                             </div>
                             <button type="button" @click="allHistoryOpen = true; $nextTick(() => { if (window.lucide) lucide.createIcons(); })"
@@ -607,8 +624,27 @@
                                                 </div>
 
                                                 @if ($att->alasan)
-                                                    <div class="text-xs {{ str_contains($att->alasan, '⚠️') ? 'text-rose-700 font-semibold' : 'text-slate-500' }}">
-                                                        {{ $att->alasan }}
+                                                    @php
+                                                        $isOutOfRadius = str_contains($att->status, 'Diluar') || str_contains($att->alasan, '⚠️') || str_contains($att->alasan, 'terlalu jauh');
+                                                        $cleanAlasan = trim(str_replace(['⚠️', '✓', 'Peringatan:'], '', $att->alasan));
+                                                    @endphp
+                                                    <div class="text-xs inline-flex items-center gap-1.5 {{ $isOutOfRadius ? 'text-rose-700 font-semibold' : 'text-slate-500' }}">
+                                                        @if ($isOutOfRadius)
+                                                            <i data-lucide="alert-triangle" class="w-3.5 h-3.5 shrink-0"></i>
+                                                        @elseif (str_contains($att->alasan, 'Dalam radius'))
+                                                            <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                                                        @endif
+                                                        <span>{{ $cleanAlasan }}</span>
+                                                    </div>
+                                                @endif
+
+                                                @if ($att->foto)
+                                                    <div class="pt-0.5">
+                                                        <a href="{{ route('attendance.photo', $att->id) }}" target="_blank" rel="noopener noreferrer"
+                                                            class="inline-flex items-center gap-1.5 text-xs font-semibold text-secondary hover:underline">
+                                                            <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                                                            <span>Lihat Foto Bukti</span>
+                                                        </a>
                                                     </div>
                                                 @endif
                                             </div>
@@ -643,15 +679,15 @@
                             <!-- MODAL POP-UP PRESENSI HARIAN -->
                             <div id="attendanceModal" x-show="modalOpen" x-cloak
                                 class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                                <div @click.outside="modalOpen = false"
+                                <div @click.outside="closeAttendance()"
                                     class="bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-5 shadow-2xl">
                                     <div class="flex justify-between items-center">
                                         <div>
                                             <h4 id="modal-title" class="font-bold text-base sm:text-lg text-slate-900"
                                                 x-text="modalType === 'pulang' ? 'Konfirmasi Presensi Pulang' : 'Form Presensi Harian'">Form Presensi Harian</h4>
-                                            <p class="text-xs text-slate-500">Validasi lokasi DUDI dan waktu kehadiran.</p>
+                                            <p class="text-xs text-slate-500">Validasi lokasi DUDI, waktu kehadiran, dan foto kamera langsung.</p>
                                         </div>
-                                        <button type="button" @click="modalOpen = false" aria-label="Tutup Modal"
+                                        <button type="button" @click="closeAttendance()" aria-label="Tutup Modal"
                                             class="min-h-[40px] min-w-[40px] rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition cursor-pointer">
                                             <i data-lucide="x" class="w-4 h-4"></i>
                                         </button>
@@ -661,6 +697,7 @@
                                         @csrf
                                         <input type="hidden" name="lat" id="modal-lat">
                                         <input type="hidden" name="lng" id="modal-lng">
+                                        <input type="hidden" name="foto_realtime" id="modal-foto-realtime">
 
                                         <div class="bg-slate-50 rounded-xl p-4 space-y-1.5">
                                             <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Penempatan DUDI Anda</span>
@@ -676,6 +713,36 @@
                                                 <option value="Izin">Izin</option>
                                                 <option value="Sakit">Sakit</option>
                                             </select>
+                                        </div>
+
+                                        <!-- KAMERA REALTIME (WAJIB UNTUK HADIR) -->
+                                        <div x-show="modalType !== 'pulang' && attendanceStatus === 'Hadir'" class="space-y-2.5">
+                                            <div class="flex items-center justify-between">
+                                                <label class="text-xs font-semibold text-slate-700">Foto Kamera Realtime *</label>
+                                                <span class="text-xs text-slate-500" x-text="photoCaptured ? 'Foto siap dikirim' : 'Wajib ambil foto langsung'"></span>
+                                            </div>
+
+                                            <div class="relative rounded-xl overflow-hidden bg-slate-900 aspect-[4/3] flex items-center justify-center">
+                                                <video id="camera-preview" autoplay playsinline muted class="w-full h-full object-cover" x-show="!photoCaptured"></video>
+                                                <img id="camera-captured-img" alt="Hasil Foto Presensi" class="w-full h-full object-cover" x-show="photoCaptured" x-cloak>
+                                                <canvas id="camera-canvas" class="hidden"></canvas>
+                                                <div id="camera-error-msg" class="hidden absolute inset-0 bg-slate-900/90 text-white p-4 text-center flex flex-col items-center justify-center gap-2 text-xs"></div>
+                                            </div>
+
+                                            <div class="flex gap-2">
+                                                <button type="button" x-show="!photoCaptured"
+                                                    @click="if (CameraHelper.captureWithWatermark()) { photoCaptured = true; }"
+                                                    class="w-full min-h-[44px] px-4 py-2 bg-primary hover:bg-third text-white font-semibold rounded-xl text-xs sm:text-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                                                    <i data-lucide="camera" class="w-4 h-4"></i>
+                                                    <span>Ambil Foto</span>
+                                                </button>
+                                                <button type="button" x-show="photoCaptured" x-cloak
+                                                    @click="photoCaptured = false; CameraHelper.retake();"
+                                                    class="w-full min-h-[44px] px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-xs sm:text-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                                                    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                                                    <span>Ulangi Foto</span>
+                                                </button>
+                                            </div>
                                         </div>
 
                                         <div id="alasan-container" x-show="modalType !== 'pulang' && (attendanceStatus === 'Izin' || attendanceStatus === 'Sakit')" x-cloak class="space-y-1.5">
@@ -700,10 +767,12 @@
                                         </div>
 
                                         <div class="flex justify-end gap-2 pt-2">
-                                            <button type="button" @click="modalOpen = false"
+                                            <button type="button" @click="closeAttendance()"
                                                 class="min-h-[44px] px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-xs sm:text-sm transition cursor-pointer">Batal</button>
                                             <button type="submit"
-                                                class="min-h-[44px] px-5 py-2 bg-secondary hover:bg-blue-700 text-white font-semibold rounded-xl text-xs sm:text-sm shadow-sm transition cursor-pointer">Kirim Presensi</button>
+                                                :disabled="modalType !== 'pulang' && attendanceStatus === 'Hadir' && !photoCaptured"
+                                                :class="(modalType !== 'pulang' && attendanceStatus === 'Hadir' && !photoCaptured) ? 'opacity-50 cursor-not-allowed' : 'hover:bg-blue-700 cursor-pointer'"
+                                                class="min-h-[44px] px-5 py-2 bg-secondary text-white font-semibold rounded-xl text-xs sm:text-sm shadow-sm transition">Kirim Presensi</button>
                                         </div>
                                     </form>
                                 </div>
@@ -716,7 +785,7 @@
                                     class="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-6 space-y-5 shadow-2xl max-h-[85vh] flex flex-col">
                                     <div class="flex justify-between items-center shrink-0">
                                         <div>
-                                            <h4 class="font-bold text-base sm:text-lg text-slate-900">Semua Riwayat Presensi Geotagging</h4>
+                                            <h4 class="font-bold text-base sm:text-lg text-slate-900">Semua Riwayat Presensi</h4>
                                             <p class="text-xs text-slate-500">Draf lengkap catatan kehadiran dan log lokasi PKL Anda.</p>
                                         </div>
                                         <button type="button" @click="allHistoryOpen = false" aria-label="Tutup Riwayat"
@@ -761,8 +830,26 @@
                                                         {{ $item->lokasi }}
                                                     </div>
                                                     @if ($item->alasan)
-                                                        <div class="text-xs {{ str_contains($item->alasan, '⚠️') ? 'text-rose-700 font-semibold' : 'text-slate-500' }}">
-                                                            {{ $item->alasan }}
+                                                        @php
+                                                            $isItemOutOfRadius = str_contains($item->status, 'Diluar') || str_contains($item->alasan, '⚠️') || str_contains($item->alasan, 'terlalu jauh');
+                                                            $cleanItemAlasan = trim(str_replace(['⚠️', '✓', 'Peringatan:'], '', $item->alasan));
+                                                        @endphp
+                                                        <div class="text-xs inline-flex items-center gap-1.5 {{ $isItemOutOfRadius ? 'text-rose-700 font-semibold' : 'text-slate-500' }}">
+                                                            @if ($isItemOutOfRadius)
+                                                                <i data-lucide="alert-triangle" class="w-3.5 h-3.5 shrink-0"></i>
+                                                            @elseif (str_contains($item->alasan, 'Dalam radius'))
+                                                                <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                                                            @endif
+                                                            <span>{{ $cleanItemAlasan }}</span>
+                                                        </div>
+                                                    @endif
+                                                    @if ($item->foto)
+                                                        <div>
+                                                            <a href="{{ route('attendance.photo', $item->id) }}" target="_blank" rel="noopener noreferrer"
+                                                                class="inline-flex items-center gap-1.5 text-xs font-semibold text-secondary hover:underline">
+                                                                <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                                                                <span>Lihat Foto Bukti</span>
+                                                            </a>
                                                         </div>
                                                     @endif
                                                 </div>
@@ -1040,70 +1127,111 @@
     </div>
 
     <!-- Script GPS Geolocation, Jam Realtime & Peta Leaflet -->
+    @php
+        $geofenceConfig = [
+            'earthRadiusMeters' => (int) config('geofencing.earth_radius_meters', 6371000),
+            'radiusMeters' => (int) config('geofencing.default_radius_meters', 150),
+            'dudiLat' => (float) ($user->dudi_lat ?? config('geofencing.fallback_lat', -6.4025)),
+            'dudiLng' => (float) ($user->dudi_lng ?? config('geofencing.fallback_lng', 106.8186)),
+            'dudiName' => (string) ($user->tempat_dudi ?? 'Mitra Industri'),
+            'gpsTimeoutMs' => (int) config('geofencing.gps_timeout_ms', 10000),
+            'gpsMaxAgeMs' => (int) config('geofencing.gps_max_age_ms', 0),
+        ];
+    @endphp
     <script>
-        function initAttendanceModalGps(type) {
+        window.GEOFENCE_CONFIG = @json($geofenceConfig);
+
+        const GeoHelper = {
+            calculateDistanceMeters(fromLat, fromLng, toLat, toLng) {
+                const R = window.GEOFENCE_CONFIG.earthRadiusMeters;
+                const dLat = (toLat - fromLat) * Math.PI / 180;
+                const dLon = (toLng - fromLng) * Math.PI / 180;
+                const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                    Math.cos(fromLat * Math.PI / 180) * Math.cos(toLat * Math.PI / 180) *
+                    Math.sin(dLon / 2) * Math.sin(dLon / 2);
+                const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+                return Math.round(R * c);
+            },
+
+            formatGpsStatusHtml(distance, accuracy, radius) {
+                const formatted = distance >= 1000
+                    ? `${(distance / 1000).toFixed(1).replace('.', ',')} km`
+                    : `${distance} meter`;
+
+                if (distance <= radius) {
+                    return `<span class="text-emerald-700 font-bold block">Lokasi Valid (Dalam Radius DUDI)</span>
+                            <span class="text-xs text-slate-500">Jarak: <strong>${formatted}</strong> (Akurasi GPS ±${accuracy}m)</span>`;
+                }
+
+                return `<span class="text-amber-700 font-bold block">Diluar Radius Kantor DUDI (&gt;${radius}m)</span>
+                        <span class="text-xs text-slate-500">Jarak Anda: <strong>${formatted}</strong> dari kantor (Akurasi ±${accuracy}m)</span>`;
+            },
+
+            formatGpsErrorMessage(err) {
+                const messages = {
+                    1: 'Akses lokasi ditolak browser. Harap izinkan GPS pada peramban Anda.',
+                    2: 'Posisi GPS tidak tersedia. Pastikan perangkat memiliki koneksi & sinyal GPS.',
+                    3: 'Waktu deteksi GPS habis. Silakan coba kembali.',
+                };
+
+                return messages[err.code] || 'Gagal mendeteksi lokasi GPS. Pastikan izin lokasi aktif.';
+            },
+
+            requestCurrentPosition(onSuccess, onError) {
+                if (!navigator.geolocation) {
+                    onError({ code: 0, message: 'Browser Anda tidak mendukung Geolocation.' });
+                    return;
+                }
+
+                navigator.geolocation.getCurrentPosition(onSuccess, onError, {
+                    enableHighAccuracy: true,
+                    timeout: window.GEOFENCE_CONFIG.gpsTimeoutMs,
+                    maximumAge: window.GEOFENCE_CONFIG.gpsMaxAgeMs,
+                });
+            },
+        };
+
+        function initAttendanceModalGps() {
             updateRealtimeClock();
             const gpsInfo = document.getElementById('modal-gps-info');
 
-            if (navigator.geolocation) {
+            if (!navigator.geolocation) {
                 if (gpsInfo) {
-                    gpsInfo.innerHTML = '<span class="inline-flex items-center gap-1.5 text-secondary font-medium"><i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i> Mengunci koordinat GPS perangkat Anda...</span>';
-                    if (window.lucide) lucide.createIcons();
+                    gpsInfo.innerText = 'Browser Anda tidak mendukung Geolocation.';
                 }
-
-                navigator.geolocation.getCurrentPosition(
-                    (pos) => {
-                        const lat = pos.coords.latitude;
-                        const lng = pos.coords.longitude;
-                        const acc = Math.round(pos.coords.accuracy);
-
-                        const latInput = document.getElementById('modal-lat');
-                        const lngInput = document.getElementById('modal-lng');
-                        if (latInput) latInput.value = lat.toFixed(6);
-                        if (lngInput) lngInput.value = lng.toFixed(6);
-
-                        const dudiLat = {{ $user->dudi_lat ?? -6.4025 }};
-                        const dudiLng = {{ $user->dudi_lng ?? 106.8186 }};
-
-                        const R = 6371000;
-                        const dLat = (lat - dudiLat) * Math.PI / 180;
-                        const dLon = (lng - dudiLng) * Math.PI / 180;
-                        const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-                            Math.cos(dudiLat * Math.PI / 180) * Math.cos(lat * Math.PI / 180) *
-                            Math.sin(dLon / 2) * Math.sin(dLon / 2);
-                        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-                        const distance = Math.round(R * c);
-
-                        if (gpsInfo) {
-                            if (distance <= 150) {
-                                gpsInfo.innerHTML =
-                                    `<span class="text-emerald-700 font-bold block">Lokasi Valid (Dalam Radius DUDI)</span>
-                                     <span class="text-xs text-slate-500">Jarak: <strong>${distance} meter</strong> (Akurasi GPS ±${acc}m)</span>`;
-                            } else {
-                                gpsInfo.innerHTML =
-                                    `<span class="text-amber-700 font-bold block">Diluar Radius Kantor DUDI (&gt;150m)</span>
-                                     <span class="text-xs text-slate-500">Jarak Anda: <strong>${distance} meter</strong> dari kantor (Akurasi ±${acc}m)</span>`;
-                            }
-                        }
-                    },
-                    (err) => {
-                        let errMsg = "Gagal mendeteksi lokasi GPS. Pastikan izin lokasi aktif.";
-                        if (err.code === 1) errMsg = "Akses lokasi ditolak browser. Harap izinkan GPS pada peramban Anda.";
-                        else if (err.code === 2) errMsg = "Posisi GPS tidak tersedia. Pastikan perangkat memiliki koneksi & sinyal GPS.";
-                        else if (err.code === 3) errMsg = "Waktu deteksi GPS habis. Silakan coba kembali.";
-
-                        if (gpsInfo) {
-                            gpsInfo.innerHTML = `<span class="text-rose-700 font-semibold">${errMsg}</span>`;
-                        }
-                    }, {
-                        enableHighAccuracy: true,
-                        timeout: 10000,
-                        maximumAge: 0
-                    }
-                );
-            } else if (gpsInfo) {
-                gpsInfo.innerText = "Browser Anda tidak mendukung Geolocation.";
+                return;
             }
+
+            if (gpsInfo) {
+                gpsInfo.innerHTML = '<span class="inline-flex items-center gap-1.5 text-secondary font-medium"><i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i> Mengunci koordinat GPS perangkat Anda...</span>';
+                if (window.lucide) lucide.createIcons();
+            }
+
+            GeoHelper.requestCurrentPosition(
+                (pos) => {
+                    const lat = pos.coords.latitude;
+                    const lng = pos.coords.longitude;
+                    const acc = Math.round(pos.coords.accuracy);
+
+                    const latInput = document.getElementById('modal-lat');
+                    const lngInput = document.getElementById('modal-lng');
+                    if (latInput) latInput.value = lat.toFixed(6);
+                    if (lngInput) lngInput.value = lng.toFixed(6);
+
+                    const { dudiLat, dudiLng, radiusMeters } = window.GEOFENCE_CONFIG;
+                    const distance = GeoHelper.calculateDistanceMeters(dudiLat, dudiLng, lat, lng);
+
+                    if (gpsInfo) {
+                        gpsInfo.innerHTML = GeoHelper.formatGpsStatusHtml(distance, acc, radiusMeters);
+                    }
+                },
+                (err) => {
+                    if (gpsInfo) {
+                        gpsInfo.innerHTML = `<span class="text-rose-700 font-semibold">${GeoHelper.formatGpsErrorMessage(err)}</span>`;
+                    }
+                }
+            );
         }
 
         function updateRealtimeClock() {
@@ -1137,135 +1265,238 @@
         // ==========================================
         // PETA LEAFLET & GEOFENCE RADIUS DI SETTINGS
         // ==========================================
-        let map = null;
-        let marker = null;
-        let geofenceCircle = null;
+        const DudiMapManager = {
+            map: null,
+            marker: null,
+            geofenceCircle: null,
 
-        function initDudiMap() {
-            const mapContainer = document.getElementById('dudiMap');
-            if (!mapContainer || typeof L === 'undefined') return;
+            getCoordinatesFromInputs() {
+                const latEl = document.getElementById('input-lat');
+                const lngEl = document.getElementById('input-lng');
+                return {
+                    lat: parseFloat(latEl?.value) || window.GEOFENCE_CONFIG.dudiLat,
+                    lng: parseFloat(lngEl?.value) || window.GEOFENCE_CONFIG.dudiLng,
+                };
+            },
 
-            const initialLat = parseFloat(document.getElementById('input-lat').value) || -6.4025;
-            const initialLng = parseFloat(document.getElementById('input-lng').value) || 106.8186;
+            setPosition(lat, lng, animate = false) {
+                const latEl = document.getElementById('input-lat');
+                const lngEl = document.getElementById('input-lng');
+                if (latEl) latEl.value = lat.toFixed(6);
+                if (lngEl) lngEl.value = lng.toFixed(6);
 
-            if (!map) {
-                map = L.map('dudiMap', {
-                    scrollWheelZoom: false
-                }).setView([initialLat, initialLng], 15);
+                if (!this.map) return;
+
+                if (animate) {
+                    this.map.flyTo([lat, lng], 16, { duration: 1.5 });
+                } else {
+                    this.map.setView([lat, lng], 15);
+                }
+
+                if (this.marker) this.marker.setLatLng([lat, lng]);
+                if (this.geofenceCircle) this.geofenceCircle.setLatLng([lat, lng]);
+            },
+
+            init() {
+                const mapContainer = document.getElementById('dudiMap');
+                if (!mapContainer || typeof L === 'undefined') return;
+
+                const { lat, lng } = this.getCoordinatesFromInputs();
+                const { radiusMeters, dudiName } = window.GEOFENCE_CONFIG;
+
+                if (this.map) {
+                    this.map.invalidateSize(true);
+                    this.setPosition(lat, lng, false);
+                    return;
+                }
+
+                this.map = L.map('dudiMap', { scrollWheelZoom: false }).setView([lat, lng], 15);
 
                 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                     maxZoom: 19,
                     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                }).addTo(map);
+                }).addTo(this.map);
 
-                marker = L.marker([initialLat, initialLng]).addTo(map);
-                marker.bindPopup('<b>Kantor DUDI Resmi</b><br>{{ Auth::user()->tempat_dudi ?? "Mitra Industri" }}').openPopup();
+                this.marker = L.marker([lat, lng]).addTo(this.map);
+                this.marker.bindPopup(`<b>Kantor DUDI Resmi</b><br>${dudiName}`).openPopup();
 
-                geofenceCircle = L.circle([initialLat, initialLng], {
+                this.geofenceCircle = L.circle([lat, lng], {
                     color: '#2563eb',
                     fillColor: '#3b82f6',
                     fillOpacity: 0.15,
                     weight: 2,
                     dashArray: '5, 5',
-                    radius: 150
-                }).addTo(map);
-                geofenceCircle.bindPopup('<b>Radius Presensi Valid (150m)</b><br>Presensi di dalam lingkaran ini berstatus Hadir.');
+                    radius: radiusMeters,
+                }).addTo(this.map);
+                this.geofenceCircle.bindPopup(`<b>Radius Presensi Valid (${radiusMeters}m)</b><br>Presensi di dalam lingkaran ini berstatus Hadir.`);
 
                 setTimeout(() => {
-                    if (map) map.invalidateSize(true);
+                    if (this.map) this.map.invalidateSize(true);
                 }, 250);
-            } else {
-                map.invalidateSize(true);
-                map.setView([initialLat, initialLng], 15);
-                if (marker) marker.setLatLng([initialLat, initialLng]);
-                if (geofenceCircle) geofenceCircle.setLatLng([initialLat, initialLng]);
-            }
-        }
+            },
+
+            ensureReady() {
+                setTimeout(() => {
+                    const mapContainer = document.getElementById('dudiMap');
+                    if (!mapContainer || mapContainer.offsetParent === null) return;
+
+                    if (!this.map) {
+                        this.init();
+                    } else {
+                        this.map.invalidateSize(true);
+                        const { lat, lng } = this.getCoordinatesFromInputs();
+                        this.setPosition(lat, lng, false);
+                    }
+                }, 150);
+            },
+
+            searchLocation() {
+                const query = document.getElementById('map-search-input')?.value.trim();
+                if (!query) {
+                    alert('Mohon masukkan nama tempat atau perusahaan yang ingin dicari.');
+                    return;
+                }
+
+                let searchQuery = query;
+                if (query.toLowerCase().includes('ciptadra')) {
+                    searchQuery = 'Jl. Margonda Raya, Pancoran Mas, Depok';
+                } else if (!query.toLowerCase().includes('depok')) {
+                    searchQuery = `${query}, Depok`;
+                }
+
+                const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(searchQuery)}`;
+
+                fetch(url)
+                    .then((response) => response.json())
+                    .then((data) => {
+                        if (data && data.length > 0) {
+                            this.setPosition(parseFloat(data[0].lat), parseFloat(data[0].lon), true);
+                        } else {
+                            alert('Lokasi tidak ditemukan di peta publik. Coba kata kunci lain atau nama jalan.');
+                        }
+                    })
+                    .catch((error) => {
+                        console.error('Error searching location:', error);
+                        alert('Terjadi kendala jaringan saat mencari lokasi.');
+                    });
+            },
+
+            useCurrentLocation() {
+                GeoHelper.requestCurrentPosition(
+                    (pos) => this.setPosition(pos.coords.latitude, pos.coords.longitude, true),
+                    (err) => alert('Gagal mendeteksi lokasi GPS Anda: ' + err.message)
+                );
+            },
+        };
 
         function ensureDudiMapReady() {
-            setTimeout(() => {
-                const mapContainer = document.getElementById('dudiMap');
-                if (!mapContainer || mapContainer.offsetParent === null) return;
-
-                if (!map) {
-                    initDudiMap();
-                } else {
-                    map.invalidateSize(true);
-                    const lat = parseFloat(document.getElementById('input-lat').value) || -6.4025;
-                    const lng = parseFloat(document.getElementById('input-lng').value) || 106.8186;
-                    map.setView([lat, lng], 15);
-                    if (marker) marker.setLatLng([lat, lng]);
-                    if (geofenceCircle) geofenceCircle.setLatLng([lat, lng]);
-                }
-            }, 150);
+            DudiMapManager.ensureReady();
         }
 
         function searchLocation() {
-            const query = document.getElementById('map-search-input').value.trim();
-            if (!query) {
-                alert('Mohon masukkan nama tempat atau perusahaan yang ingin dicari.');
-                return;
-            }
-
-            let searchQuery = query;
-            if (query.toLowerCase().includes('ciptadra')) {
-                searchQuery = 'Jl. Margonda Raya, Pancoran Mas, Depok';
-            } else if (!query.toLowerCase().includes('depok')) {
-                searchQuery = query + ', Depok';
-            }
-
-            const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(searchQuery)}`;
-
-            fetch(url)
-                .then(response => response.json())
-                .then(data => {
-                    if (data && data.length > 0) {
-                        const lat = parseFloat(data[0].lat);
-                        const lon = parseFloat(data[0].lon);
-
-                        document.getElementById('input-lat').value = lat.toFixed(6);
-                        document.getElementById('input-lng').value = lon.toFixed(6);
-
-                        if (map) {
-                            map.flyTo([lat, lon], 16, { duration: 1.5 });
-                            if (marker) marker.setLatLng([lat, lon]);
-                            if (geofenceCircle) geofenceCircle.setLatLng([lat, lon]);
-                        }
-                    } else {
-                        alert('Lokasi tidak ditemukan di peta publik. Coba kata kunci lain atau nama jalan.');
-                    }
-                })
-                .catch(error => {
-                    console.error('Error searching location:', error);
-                    alert('Terjadi kendala jaringan saat mencari lokasi.');
-                });
+            DudiMapManager.searchLocation();
         }
 
         function useCurrentLocation() {
-            if (navigator.geolocation) {
-                navigator.geolocation.getCurrentPosition((pos) => {
-                    const lat = pos.coords.latitude;
-                    const lng = pos.coords.longitude;
-
-                    document.getElementById('input-lat').value = lat.toFixed(6);
-                    document.getElementById('input-lng').value = lng.toFixed(6);
-
-                    if (map) {
-                        map.flyTo([lat, lng], 16, { duration: 1.5 });
-                        if (marker) marker.setLatLng([lat, lng]);
-                        if (geofenceCircle) geofenceCircle.setLatLng([lat, lng]);
-                    }
-                }, (err) => {
-                    alert('Gagal mendeteksi lokasi GPS Anda: ' + err.message);
-                }, {
-                    enableHighAccuracy: true,
-                    timeout: 10000,
-                    maximumAge: 0
-                });
-            } else {
-                alert('Browser tidak mendukung Geolocation.');
-            }
+            DudiMapManager.useCurrentLocation();
         }
+
+        const CameraHelper = {
+            stream: null,
+
+            async start() {
+                const video = document.getElementById('camera-preview');
+                const errorBox = document.getElementById('camera-error-msg');
+                if (!video) return;
+
+                if (errorBox) {
+                    errorBox.classList.add('hidden');
+                    errorBox.innerText = '';
+                }
+
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    if (errorBox) {
+                        errorBox.innerText = 'Browser tidak mendukung akses kamera realtime.';
+                        errorBox.classList.remove('hidden');
+                    }
+                    return;
+                }
+
+                this.stop();
+
+                try {
+                    this.stream = await navigator.mediaDevices.getUserMedia({
+                        video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+                        audio: false,
+                    });
+                    video.srcObject = this.stream;
+                } catch (err) {
+                    if (errorBox) {
+                        errorBox.innerText = 'Izin kamera diperlukan untuk verifikasi presensi realtime. Harap izinkan akses kamera pada browser Anda.';
+                        errorBox.classList.remove('hidden');
+                    }
+                }
+            },
+
+            stop() {
+                if (this.stream) {
+                    this.stream.getTracks().forEach((track) => track.stop());
+                    this.stream = null;
+                }
+                const video = document.getElementById('camera-preview');
+                if (video) video.srcObject = null;
+            },
+
+            reset() {
+                const input = document.getElementById('modal-foto-realtime');
+                const preview = document.getElementById('camera-captured-img');
+                if (input) input.value = '';
+                if (preview) preview.removeAttribute('src');
+            },
+
+            retake() {
+                this.reset();
+                this.start();
+            },
+
+            captureWithWatermark() {
+                const video = document.getElementById('camera-preview');
+                const canvas = document.getElementById('camera-canvas');
+                const preview = document.getElementById('camera-captured-img');
+                const input = document.getElementById('modal-foto-realtime');
+
+                if (!video || !canvas || !this.stream || video.videoWidth === 0) {
+                    alert('Kamera belum siap. Pastikan izin kamera aktif.');
+                    return false;
+                }
+
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+                const now = new Date();
+                const timestamp = now.toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'medium' }) + ' WIB';
+                const lat = document.getElementById('modal-lat')?.value || '-';
+                const lng = document.getElementById('modal-lng')?.value || '-';
+                const dudi = window.GEOFENCE_CONFIG?.dudiName || 'DUDI';
+
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+                ctx.fillRect(0, canvas.height - 64, canvas.width, 64);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 14px sans-serif';
+                ctx.fillText(`${dudi} • ${timestamp}`, 12, canvas.height - 38);
+                ctx.font = '12px sans-serif';
+                ctx.fillText(`GPS: ${lat}, ${lng}`, 12, canvas.height - 16);
+
+                const dataUri = canvas.toDataURL('image/jpeg', 0.85);
+                if (input) input.value = dataUri;
+                if (preview) preview.src = dataUri;
+
+                this.stop();
+                return true;
+            },
+        };
     </script>
 </body>
 

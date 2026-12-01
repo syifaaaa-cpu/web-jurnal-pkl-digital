@@ -72,6 +72,39 @@ class Grade extends Model
     }
 
     /**
+     * Menghitung nilai akhir dan predikat huruf mutu.
+     * Secara default memakai 100% nilai Mentor DUDI; bila nilai laporan disertakan, memakai bobot 60:40.
+     *
+     * @return array{nilai_akhir: float, predikat: string}
+     */
+    public static function calculateFinalAndPredicate(float $nilaiDudi, ?float $nilaiLaporan = null): array
+    {
+        $rawScore = $nilaiLaporan !== null
+            ? ($nilaiDudi * 0.60) + ($nilaiLaporan * 0.40)
+            : $nilaiDudi;
+
+        $nilaiAkhir = round($rawScore, 2);
+
+        return [
+            'nilai_akhir' => $nilaiAkhir,
+            'predikat' => self::predicateForScore($nilaiAkhir),
+        ];
+    }
+
+    /**
+     * Mengonversi nilai akhir angka ke predikat huruf mutu.
+     */
+    public static function predicateForScore(float $score): string
+    {
+        return match (true) {
+            $score >= 85 => 'A',
+            $score >= 75 => 'B',
+            $score >= 60 => 'C',
+            default => 'D',
+        };
+    }
+
+    /**
      * Relasi Many-to-1: Nilai ini milik seorang siswa tertentu.
      */
     public function student(): BelongsTo

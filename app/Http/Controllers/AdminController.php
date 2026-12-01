@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Attendance;
-use App\Models\Grade;
 use App\Models\Setting;
 use App\Models\User;
 use Carbon\Carbon;
@@ -12,6 +11,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 
 /**
  * Controller AdminController menangani seluruh fungsi Administrator Pusat (Pokja Hubin):
@@ -121,7 +123,7 @@ class AdminController extends Controller
             'student_ids' => 'required|array',
             'student_ids.*' => 'exists:users,id',
             'tempat_dudi' => 'required|string|max:255',
-            'mentor_id' => 'required|exists:users,id',
+            'mentor_id' => ['required', Rule::exists('users', 'id')->where('role', 'mentor')],
             'dudi_lat' => 'nullable|numeric|between:-90,90',
             'dudi_lng' => 'nullable|numeric|between:-180,180',
         ]);
@@ -137,7 +139,7 @@ class AdminController extends Controller
         }
 
         // --- LANGKAH 2: Perbarui Seluruh Siswa Terpilih Secara Masal ---
-        User::whereIn('id', $request->student_ids)->update($updateData);
+        User::whereIn('id', $request->student_ids)->where('role', 'siswa')->update($updateData);
 
         return back()->with('success', 'Plotting kelompok siswa dan titik lokasi DUDI berhasil disimpan!');
     }
@@ -155,7 +157,7 @@ class AdminController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
             'role' => 'required|in:admin,pembimbing,siswa,mentor',
-            'password' => 'required|string|min:8',
+            'password' => ['required', 'string', Password::min(8)->letters()->mixedCase()->numbers()->symbols()],
             'nis' => 'nullable|string|max:50|unique:users,nis',
             'nisn' => 'nullable|string|size:10|unique:users,nisn',
             'departemen' => 'nullable|in:PPLG,AKL,TKR,TBSM,PH,DKV',
@@ -168,7 +170,7 @@ class AdminController extends Controller
             'email' => $request->email,
             'role' => $request->role,
             'status' => 'approved',
-            'password' => bcrypt($request->password),
+            'password' => Hash::make($request->password),
             'nis' => $request->nis,
             'nisn' => $request->nisn,
             'departemen' => $request->departemen,
@@ -232,8 +234,8 @@ class AdminController extends Controller
         ]);
 
         if ($request->filled('password')) {
-            $request->validate(['password' => 'min:8']);
-            $user->update(['password' => bcrypt($request->password)]);
+            $request->validate(['password' => ['string', Password::min(8)->letters()->mixedCase()->numbers()->symbols()]]);
+            $user->update(['password' => Hash::make($request->password)]);
         }
 
         return back()->with('success', 'Data akun berhasil diperbarui!');
@@ -264,67 +266,24 @@ class AdminController extends Controller
      */
     public function exportLaporan(Request $request): Response
     {
-        $siswas = User::where('role', 'siswa')->get();
+        $siswas = User::where('role', 'siswa')
+            ->with('grade')
+            ->withCount([
+                'attendances as total_hadir' => function ($q): void {
+                    $q->where(function ($sub): void {
+                        $sub->where('status', 'like', '%Hadir%')
+                            ->orWhere('status', 'like', '%Diluar%');
+                    });
+                },
+            ])
+            ->get();
 
-        $html = '<!DOCTYPE html>
-        <html>
-        <head>
-            <meta charset="utf-8">
-            <title>Laporan Rekapitulasi & Penilaian PKL</title>
-            <style>
-                body { font-family: sans-serif; font-size: 12px; color: #333; line-height: 1.4; }
-                .header { text-align: center; border-bottom: 2px solid #0b1c3d; padding-bottom: 10px; margin-bottom: 20px; }
-                .header h2, .header h3 { margin: 2px 0; color: #0b1c3d; }
-                table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-                th, td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: left; }
-                th { background-color: #f1f5f9; color: #0b1c3d; font-size: 11px; text-transform: uppercase; }
-                .footer { margin-top: 40px; float: right; text-align: center; }
-            </style>
-        </head>
-        <body>
-            <div class="header">
-                <h3>PEMERINTAH PROVINSI JAWA BARAT</h3>
-                <h3>DINAS PENDIDIKAN - CABANG DINAS WILAYAH II</h3>
-                <h2>SMK NEGERI 1 DEPOK</h2>
-                <p style="font-size: 10px; margin: 2px 0;">Jl. Raya Tapos, Gg. Bhakti Suci No. 100, Cimpaeun, Tapos, Kota Depok, Jawa Barat 16459</p>
-                <p style="font-size: 10px; margin: 2px 0;">Telp: (021) 8790-7233 | Email: smkn1depok@gmail.com | Website: www.smkn1depok.sch.id</p>
-                <hr style="border: 1px solid #0b1c3d; margin: 10px 0;">
-                <h3 style="margin-top: 10px;">LAPORAN REKAPITULASI ABSENSI & PENILAIAN PKL</h3>
-            </div>
+        $targetHari = 30;
+        $rows = $siswas->map(function (User $siswa) use ($targetHari): array {
+            $totalHadir = (int) $siswa->total_hadir;
+            $persenKehadiran = min(round(($totalHadir / $targetHari) * 100), 100);
+            $grade = $siswa->grade;
 
-            <table>
-                <thead>
-                    <tr>
-                        <th>No</th>
-                        <th>Nama Siswa</th>
-                        <th>Email</th>
-                        <th>Tempat DUDI / Penempatan</th>
-                        <th>Kehadiran (%)</th>
-                        <th>Nilai Akhir DUDI</th>
-                        <th>Status</th>
-                    </tr>
-                </thead>
-                <tbody>';
-
-        $no = 1;
-        foreach ($siswas as $siswa) {
-            $safeName = htmlspecialchars($siswa->name, ENT_QUOTES, 'UTF-8');
-            $safeEmail = htmlspecialchars($siswa->email, ENT_QUOTES, 'UTF-8');
-            $safeDudi = htmlspecialchars($siswa->tempat_dudi ?? 'Belum Diplotting', ENT_QUOTES, 'UTF-8');
-
-            // Kalkulasi kehadiran riil siswa dari database
-            $totalHadir = Attendance::where('user_id', $siswa->id)
-                ->where(function ($q): void {
-                    $q->where('status', 'like', '%Hadir%')
-                        ->orWhere('status', 'like', '%Diluar%');
-                })
-                ->count();
-            $targetHari = 30;
-            $persenKehadiran = $targetHari > 0 ? min(round(($totalHadir / $targetHari) * 100), 100) : 0;
-            $strKehadiran = "{$persenKehadiran}% ({$totalHadir} Hari)";
-
-            // Ambil data nilai riil siswa dari tabel grades
-            $grade = Grade::where('student_id', $siswa->id)->first();
             if ($grade && $grade->nilai_akhir !== null) {
                 $strNilai = "{$grade->nilai_akhir} ({$grade->predikat})";
             } elseif ($grade && $grade->nilai_dudi !== null) {
@@ -333,32 +292,17 @@ class AdminController extends Controller
                 $strNilai = 'Belum Dinilai';
             }
 
-            $safeStatus = $siswa->status === 'approved' ? 'Aktif' : ucfirst($siswa->status ?? 'Aktif');
+            return [
+                'name' => $siswa->name,
+                'email' => $siswa->email,
+                'dudi' => $siswa->tempat_dudi ?? 'Belum Diplotting',
+                'kehadiran' => "{$persenKehadiran}% ({$totalHadir} Hari)",
+                'nilai' => $strNilai,
+                'status' => $siswa->status === 'approved' ? 'Aktif' : ucfirst($siswa->status ?? 'Aktif'),
+            ];
+        });
 
-            $html .= '<tr>
-                <td>'.$no++.'</td>
-                <td><b>'.$safeName.'</b></td>
-                <td>'.$safeEmail.'</td>
-                <td>'.$safeDudi.'</td>
-                <td>'.$strKehadiran.'</td>
-                <td>'.$strNilai.'</td>
-                <td>'.$safeStatus.'</td>
-            </tr>';
-        }
-
-        $html .= '</tbody>
-            </table>
-
-            <div class="footer">
-                <p>Depok, '.date('d F Y').'</p>
-                <p><b>Ketua Pokja PKL / Admin Hubin</b></p>
-                <br><br><br>
-                <p><b>( _________________________ )</b></p>
-            </div>
-        </body>
-        </html>';
-
-        return response($html, 200, [
+        return response()->view('exports.laporan-pkl', compact('rows'), 200, [
             'Content-Type' => 'application/vnd.ms-excel',
             'Content-Disposition' => 'attachment; filename="Rekapitulasi_Absensi_Dan_Nilai_PKL.xls"',
         ]);
@@ -372,16 +316,13 @@ class AdminController extends Controller
     {
         $currentUser = Auth::user();
 
-        // --- LANGKAH 1: Otorisasi Kepemilikan Unduh Sertifikat (Anti-IDOR) ---
         if ($currentUser->role === 'siswa') {
-            // Siswa hanya boleh mengunduh sertifikat miliknya sendiri
             $requestedId = $request->query('student_id');
             if ($requestedId && (int) $requestedId !== (int) $currentUser->id) {
                 abort(403, 'Anda tidak diizinkan mengunduh sertifikat siswa lain.');
             }
             $siswas = User::where('id', $currentUser->id)->where('role', 'siswa')->get();
         } elseif (in_array($currentUser->role, ['mentor', 'mentor_dudi'], true)) {
-            // Mentor hanya dapat mengunduh sertifikat siswa binaannya
             $studentId = $request->query('student_id');
             $query = User::where('role', 'siswa')->where('mentor_id', $currentUser->id);
             if ($studentId && $studentId !== 'all') {
@@ -392,153 +333,13 @@ class AdminController extends Controller
                 abort(403, 'Siswa tersebut bukan siswa bimbingan Anda.');
             }
         } else {
-            // Admin Pokja Hubin & Guru Pembimbing berhak mengunduh seluruhnya
             $studentId = $request->query('student_id');
-            if ($studentId && $studentId !== 'all') {
-                $siswas = User::where('id', (int) $studentId)->where('role', 'siswa')->get();
-            } else {
-                $siswas = User::where('role', 'siswa')->get();
-            }
+            $siswas = ($studentId && $studentId !== 'all')
+                ? User::where('id', (int) $studentId)->where('role', 'siswa')->get()
+                : User::where('role', 'siswa')->get();
         }
 
-        // --- LANGKAH 2: Render Template Sertifikat Berstandar Dokumen Resmi ---
-        $html = '<!DOCTYPE html>
-        <html>
-        <head>
-            <meta charset="utf-8">
-            <title>Sertifikat PKL Resmi</title>
-            <style>
-                @page { size: landscape; margin: 1cm; }
-                body { font-family: "Times New Roman", Times, serif; color: #1e293b; background: #ffffff; margin: 0; padding: 0; }
-                .certificate-container {
-                    position: relative;
-                    width: 100%;
-                    max-width: 1050px;
-                    margin: 0 auto;
-                    padding: 50px 60px;
-                    border: 12px solid #1e3a8a;
-                    outline: 4px solid #d97706;
-                    outline-offset: -18px;
-                    background: #fdfbf7;
-                    box-sizing: border-box;
-                    text-align: center;
-                }
-                .header-instansi {
-                    font-size: 14px;
-                    font-weight: bold;
-                    letter-spacing: 3px;
-                    color: #475569;
-                    text-transform: uppercase;
-                    margin-bottom: 5px;
-                }
-                .school-name {
-                    font-size: 20px;
-                    font-weight: bold;
-                    color: #1e3a8a;
-                    margin-bottom: 25px;
-                }
-                .certificate-title {
-                    font-size: 38px;
-                    font-weight: bold;
-                    color: #1e3a8a;
-                    text-transform: uppercase;
-                    letter-spacing: 4px;
-                    margin: 10px 0;
-                }
-                .certificate-subtitle {
-                    font-size: 14px;
-                    font-style: italic;
-                    color: #64748b;
-                    margin-bottom: 25px;
-                }
-                .recipient-label {
-                    font-size: 15px;
-                    color: #334155;
-                    margin-bottom: 10px;
-                }
-                .recipient-name {
-                    font-size: 32px;
-                    font-weight: bold;
-                    color: #b45309;
-                    font-family: "Georgia", serif;
-                    margin: 10px 0 20px 0;
-                    text-decoration: underline;
-                    text-decoration-color: #d97706;
-                }
-                .certificate-body {
-                    font-size: 15px;
-                    line-height: 1.8;
-                    color: #334155;
-                    max-width: 800px;
-                    margin: 0 auto 40px auto;
-                }
-                .footer-section {
-                    width: 100%;
-                    margin-top: 30px;
-                }
-                .signature-box {
-                    width: 35%;
-                    display: inline-block;
-                    text-align: center;
-                    vertical-align: top;
-                    font-size: 14px;
-                }
-                .signature-space {
-                    height: 70px;
-                }
-                .signer-name {
-                    font-weight: bold;
-                    color: #1e3a8a;
-                    text-decoration: underline;
-                }
-            </style>
-        </head>
-        <body>';
-
-        foreach ($siswas as $siswa) {
-            $safeName = htmlspecialchars($siswa->name, ENT_QUOTES, 'UTF-8');
-            $safeDudi = htmlspecialchars($siswa->tempat_dudi ?? 'DUDI Mitra SMKN 1 Depok', ENT_QUOTES, 'UTF-8');
-
-            $html .= '<div class="certificate-container">
-                <div class="header-instansi">Pemerintah Provinsi Jawa Barat &bull; Dinas Pendidikan</div>
-                <div class="school-name">SMK NEGERI 1 DEPOK</div>
-
-                <div class="certificate-title">Sertifikat Penghargaan</div>
-                <div class="certificate-subtitle">Nomor: 421.5 / PKL-SMKN1DPK / '.date('Y').'</div>
-
-                <div class="recipient-label">Sertifikat ini diberikan dengan bangga kepada:</div>
-                <div class="recipient-name">'.$safeName.'</div>
-
-                <div class="certificate-body">
-                    Telah sukses menyelesaikan kegiatan <b>Praktik Kerja Lapangan (PKL)</b> di Industri Mitra
-                    <b>'.$safeDudi.'</b>
-                    mulai dari periode yang telah ditentukan dengan predikat <b>SANGAT BAIK</b>,
-                    serta menunjukkan dedikasi, kedisiplinan, dan kompetensi keahlian yang tinggi.
-                </div>
-
-                <table class="footer-section">
-                    <tr>
-                        <td class="signature-box" style="text-align: left;">
-                            <p>Mengetahui,<br>Pembimbing / Pimpinan DUDI</p>
-                            <div class="signature-space"></div>
-                            <p class="signer-name">( _____________________ )</p>
-                        </td>
-                        <td style="width: 30%;"></td>
-                        <td class="signature-box" style="text-align: right;">
-                            <p>Depok, '.date('d F Y').'<br>Kepala SMK Negeri 1 Depok</p>
-                            <div class="signature-space"></div>
-                            <p class="signer-name">Drs. H. Administrator, M.Pd.</p>
-                            <p style="font-size: 12px; color: #64748b; margin: 0;">NIP. 19700101 199503 1 001</p>
-                        </td>
-                    </tr>
-                </table>
-            </div>
-            <div style="page-break-after: always;"></div>';
-        }
-
-        $html .= '</body></html>';
-
-        return response($html, 200, [
+        return response()->view('exports.sertifikat-pkl', compact('siswas'), 200, [
             'Content-Type' => 'application/msword',
             'Content-Disposition' => 'attachment; filename="Sertifikat_Resmi_PKL.doc"',
         ]);

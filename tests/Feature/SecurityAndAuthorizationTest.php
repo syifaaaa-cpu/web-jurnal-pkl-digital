@@ -6,6 +6,7 @@ use App\Models\Logbook;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class SecurityAndAuthorizationTest extends TestCase
@@ -117,16 +118,22 @@ class SecurityAndAuthorizationTest extends TestCase
 
     public function test_attendance_hadir_with_valid_coordinates_succeeds(): void
     {
+        Storage::fake('local');
+
         $student = $this->createUser([
             'role' => 'siswa',
             'dudi_lat' => -6.402484,
             'dudi_lng' => 106.794241,
         ]);
 
+        // 1x1 valid PNG data URI
+        $validPng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+
         $response = $this->actingAs($student)->post(route('attendance.store'), [
             'status' => 'Hadir',
             'lat' => -6.402484,
             'lng' => 106.794241,
+            'foto_realtime' => $validPng,
             'keterangan' => 'Tepat waktu',
         ]);
 

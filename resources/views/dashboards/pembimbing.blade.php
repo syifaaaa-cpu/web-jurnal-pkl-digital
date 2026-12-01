@@ -356,8 +356,8 @@
                     <div class="bg-white p-4 sm:p-6 rounded-xl shadow-sm space-y-6">
                         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                             <div>
-                                <h3 class="font-bold text-primary text-lg">Input &amp; Rekapitulasi Nilai Akhir PKL per DUDI</h3>
-                                <p class="text-xs sm:text-sm text-slate-500">Pilih instansi DUDI untuk menampilkan daftar siswa, input nilai laporan sekolah (40%), dan unduh PDF laporan.</p>
+                                <h3 class="font-bold text-primary text-lg">Rekapitulasi Nilai Akhir PKL per DUDI</h3>
+                                <p class="text-xs sm:text-sm text-slate-500">Pilih instansi DUDI untuk melihat rekap nilai dari Mentor DUDI dan mengunduh laporan/sertifikat.</p>
                             </div>
                             <a href="{{ route('pembimbing.export.excel') }}"
                                 class="w-full sm:w-auto min-h-[44px] px-4 py-2 bg-emerald-600 text-white text-xs sm:text-sm font-semibold rounded-xl hover:bg-emerald-700 transition flex items-center justify-center gap-2 shadow-sm">
@@ -385,22 +385,21 @@
                                 </select>
                             </div>
                             <div class="text-xs sm:text-sm text-slate-500 sm:text-right">
-                                <span class="font-bold text-primary block">Kombinasi Bobot:</span>
-                                <span>Nilai DUDI (60%) + Nilai Laporan (40%)</span>
+                                <span class="font-bold text-primary block">Sumber Penilaian:</span>
+                                <span>100% dari Mentor DUDI (Read-Only)</span>
                             </div>
                         </form>
 
-                        <!-- Tabel Input Nilai -->
+                        <!-- Tabel Rekap Nilai -->
                         <div class="overflow-x-auto">
                             <table class="w-full text-left border-collapse text-xs sm:text-sm">
                                 <thead>
                                     <tr class="bg-slate-50 text-slate-500 uppercase text-xs">
                                         <th class="py-3 px-4">Nama Siswa</th>
-                                        <th class="py-3 px-4 text-center">Nilai DUDI (60%)</th>
-                                        <th class="py-3 px-4 text-center">Nilai Laporan Sekolah (40%)</th>
+                                        <th class="py-3 px-4 text-center">Nilai DUDI</th>
                                         <th class="py-3 px-4 text-center">Nilai Akhir</th>
                                         <th class="py-3 px-4 text-center">Predikat</th>
-                                        <th class="py-3 px-4 text-center">Aksi Guru &amp; PDF</th>
+                                        <th class="py-3 px-4 text-center">Sertifikat</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -415,21 +414,6 @@
                                             </td>
                                             <td class="py-3.5 px-4 text-center font-bold text-slate-700 text-sm tabular-nums">
                                                 {{ $grade->nilai_dudi ?? 'Belum Dinilai' }}
-                                            </td>
-                                            <td class="py-3.5 px-4 text-center">
-                                                <form action="{{ route('pembimbing.update.laporan', $siswa->id) }}"
-                                                    method="POST" class="inline-flex items-center gap-1.5">
-                                                    @csrf
-                                                    <input type="number" name="nilai_laporan"
-                                                        value="{{ $grade->nilai_laporan ?? '' }}" placeholder="0-100"
-                                                        class="w-20 min-h-[38px] px-2 py-1.5 border border-slate-200 rounded-lg text-center text-xs sm:text-sm font-bold text-secondary bg-white focus:outline-none focus:border-secondary"
-                                                        required>
-                                                    <button type="submit" aria-label="Simpan Nilai"
-                                                        class="min-h-[38px] min-w-[38px] px-2.5 py-1.5 bg-secondary text-white rounded-lg hover:bg-blue-700 transition font-semibold"
-                                                        title="Simpan Nilai">
-                                                        <i class="fa-solid fa-floppy-disk"></i>
-                                                    </button>
-                                                </form>
                                             </td>
                                             <td class="py-3.5 px-4 text-center font-bold text-secondary text-sm tabular-nums">
                                                 {{ $grade->nilai_akhir ?? '-' }}
@@ -447,7 +431,7 @@
                                         </tr>
                                     @empty
                                         <tr>
-                                            <td colspan="6" class="text-center py-6 text-slate-400">Silakan pilih instansi DUDI di atas untuk menampilkan daftar siswa bimbingan.</td>
+                                            <td colspan="5" class="text-center py-6 text-slate-400">Silakan pilih instansi DUDI di atas untuk menampilkan daftar siswa bimbingan.</td>
                                         </tr>
                                     @endforelse
                                 </tbody>

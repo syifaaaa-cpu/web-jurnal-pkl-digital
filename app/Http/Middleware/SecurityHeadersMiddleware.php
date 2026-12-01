@@ -34,16 +34,16 @@ class SecurityHeadersMiddleware
 
         // 6. Content Security Policy (CSP): Membatasi sumber skrip, gaya, font, gambar, dan frame
         $cspPolicy = "default-src 'self'; "
-            ."script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com; "
+            ."script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com; "
             ."style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; "
             ."font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; "
-            ."img-src 'self' data: https:; "
-            ."connect-src 'self' https://cdn.tailwindcss.com; "
+            ."img-src 'self' data: blob: https:; "
+            ."connect-src 'self' https://cdn.tailwindcss.com https://nominatim.openstreetmap.org; "
             ."frame-ancestors 'self';";
         $response->headers->set('Content-Security-Policy', $cspPolicy);
 
-        // 7. Permissions Policy: Membatasi API perangkat browser
-        $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), payment=()');
+        // 7. Permissions Policy: Izinkan kamera untuk origin sendiri (foto presensi realtime)
+        $response->headers->set('Permissions-Policy', 'camera=(self), microphone=(), payment=()');
 
         // 8. Information Disclosure: Hapus header identifikasi server
         $response->headers->remove('X-Powered-By');

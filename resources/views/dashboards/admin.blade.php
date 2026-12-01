@@ -136,19 +136,19 @@
                     :class="activeTab === 'plotting' ? 'bg-secondary text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white'"
                     class="nav-link min-h-[44px] flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors">
                     <i class="fa-solid fa-object-group w-5 text-center"></i>
-                    <span>Plotting &amp; Kelompok</span>
+                    <span>Penempatan &amp; Kelompok</span>
                 </a>
                 <a href="#timeline" @click.prevent="activeTab = 'timeline'; sidebarOpen = false"
                     :class="activeTab === 'timeline' ? 'bg-secondary text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white'"
                     class="nav-link min-h-[44px] flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors">
                     <i class="fa-solid fa-calendar-days w-5 text-center"></i>
-                    <span>Timeline Periode PKL</span>
+                    <span>Jadwal Periode PKL</span>
                 </a>
                 <a href="#settings" @click.prevent="activeTab = 'settings'; sidebarOpen = false"
                     :class="activeTab === 'settings' ? 'bg-secondary text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white'"
                     class="nav-link min-h-[44px] flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors">
                     <i class="fa-solid fa-gear w-5 text-center"></i>
-                    <span>Setting</span>
+                    <span>Settings</span>
                 </a>
             </nav>
 
