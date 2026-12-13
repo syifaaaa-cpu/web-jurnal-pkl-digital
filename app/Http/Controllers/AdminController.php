@@ -29,12 +29,15 @@ class AdminController extends Controller
      */
     public function index(Request $request): View
     {
-        // --- LANGKAH 1: Agregasi Statistik Peran Pengguna ---
-        $countAdmin = User::where('role', 'admin')->count();
-        $countGuru = User::where('role', 'pembimbing')->count();
-        $countSiswa = User::where('role', 'siswa')->count();
-        $countMentor = User::where('role', 'mentor')->count();
-        $totalAkun = User::count();
+        // --- LANGKAH 1: Agregasi Statistik Peran Pengguna (1 query) ---
+        $roleCounts = User::selectRaw('role, count(*) as total')
+            ->groupBy('role')
+            ->pluck('total', 'role');
+        $countAdmin = (int) $roleCounts->get('admin', 0);
+        $countGuru = (int) $roleCounts->get('pembimbing', 0);
+        $countSiswa = (int) $roleCounts->get('siswa', 0);
+        $countMentor = (int) $roleCounts->get('mentor', 0);
+        $totalAkun = (int) $roleCounts->sum();
 
         // --- LANGKAH 2: Evaluasi Kapasitas Kuota Penempatan DUDIKA ---
         $totalSiswaTerplotting = User::where('role', 'siswa')->whereNotNull('tempat_dudi')->count();
@@ -44,8 +47,7 @@ class AdminController extends Controller
         $kapasitasMaksimal = (int) $kuotaSetting;
 
         // --- LANGKAH 3: Deteksi Dini Siswa "Perlu Perhatian" ---
-        // Mencari siswa yang pernah absen "Diluar Radius DUDI" atau belum memiliki tempat magang
-        $siswaBermasalahIds = Attendance::where('status', 'like', '%Luar Radius%')
+        $siswaBermasalahIds = Attendance::where('status', 'Diluar Radius DUDI')
             ->distinct()
             ->pluck('user_id');
 
@@ -321,10 +323,14 @@ class AdminController extends Controller
             if ($requestedId && (int) $requestedId !== (int) $currentUser->id) {
                 abort(403, 'Anda tidak diizinkan mengunduh sertifikat siswa lain.');
             }
-            $siswas = User::where('id', $currentUser->id)->where('role', 'siswa')->get();
+            $siswas = User::where('id', $currentUser->id)->where('role', 'siswa')->with('grade')->get();
+
+            if ($siswas->first()?->grade?->nilai_akhir === null) {
+                abort(403, 'Sertifikat belum tersedia karena nilai akhir belum diberikan oleh Mentor DUDI.');
+            }
         } elseif (in_array($currentUser->role, ['mentor', 'mentor_dudi'], true)) {
             $studentId = $request->query('student_id');
-            $query = User::where('role', 'siswa')->where('mentor_id', $currentUser->id);
+            $query = User::where('role', 'siswa')->where('mentor_id', $currentUser->id)->with('grade');
             if ($studentId && $studentId !== 'all') {
                 $query->where('id', (int) $studentId);
             }
@@ -335,8 +341,8 @@ class AdminController extends Controller
         } else {
             $studentId = $request->query('student_id');
             $siswas = ($studentId && $studentId !== 'all')
-                ? User::where('id', (int) $studentId)->where('role', 'siswa')->get()
-                : User::where('role', 'siswa')->get();
+                ? User::where('id', (int) $studentId)->where('role', 'siswa')->with('grade')->get()
+                : User::where('role', 'siswa')->with('grade')->get();
         }
 
         return response()->view('exports.sertifikat-pkl', compact('siswas'), 200, [
@@ -393,16 +399,12 @@ class AdminController extends Controller
             'telepon' => 'required|string|max:20',
         ]);
 
-        Setting::set('nama_sekolah', $request->nama_sekolah);
-        Setting::set('alamat_sekolah', $request->alamat);
-        Setting::set('email_resmi', $request->email_resmi);
-        Setting::set('telepon_resmi', $request->telepon);
-
-        // Sinkronisasi alias untuk profil sekolah
-        Setting::set('school_name', $request->nama_sekolah);
-        Setting::set('school_address', $request->alamat);
-        Setting::set('school_email', $request->email_resmi);
-        Setting::set('school_phone', $request->telepon);
+        $this->syncSchoolSettings(
+            (string) $request->nama_sekolah,
+            (string) $request->alamat,
+            (string) $request->email_resmi,
+            (string) $request->telepon
+        );
 
         return back()->with('success', 'Pengaturan Identitas Sekolah berhasil diperbarui!');
     }
@@ -421,16 +423,12 @@ class AdminController extends Controller
             'website' => 'nullable|string|max:255',
         ]);
 
-        Setting::set('school_name', $request->nama_sekolah);
-        Setting::set('school_address', $request->alamat);
-        Setting::set('school_email', $request->email);
-        Setting::set('school_phone', $request->telepon);
-
-        // Sinkronisasi alias untuk pengaturan umum
-        Setting::set('nama_sekolah', $request->nama_sekolah);
-        Setting::set('alamat_sekolah', $request->alamat);
-        Setting::set('email_resmi', $request->email);
-        Setting::set('telepon_resmi', $request->telepon);
+        $this->syncSchoolSettings(
+            (string) $request->nama_sekolah,
+            (string) $request->alamat,
+            (string) $request->email,
+            (string) $request->telepon
+        );
 
         if ($request->filled('whatsapp')) {
             Setting::set('school_whatsapp', $request->whatsapp);
@@ -440,6 +438,27 @@ class AdminController extends Controller
         }
 
         return back()->with('success', 'Identitas Sekolah berhasil diperbarui dan disimpan ke database!');
+    }
+
+    /**
+     * Menyimpan identitas sekolah sekaligus menjaga sinkronisasi alias key lama.
+     */
+    private function syncSchoolSettings(string $nama, string $alamat, string $email, string $telepon): void
+    {
+        $pairs = [
+            'nama_sekolah' => $nama,
+            'school_name' => $nama,
+            'alamat_sekolah' => $alamat,
+            'school_address' => $alamat,
+            'email_resmi' => $email,
+            'school_email' => $email,
+            'telepon_resmi' => $telepon,
+            'school_phone' => $telepon,
+        ];
+
+        foreach ($pairs as $key => $value) {
+            Setting::set($key, $value);
+        }
     }
 
     /**

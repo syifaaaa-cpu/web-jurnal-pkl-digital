@@ -374,12 +374,9 @@
                                     class="w-full min-h-[44px] px-3 py-2 border border-slate-200 rounded-xl text-xs sm:text-sm bg-white focus:outline-none focus:border-secondary font-medium">
                                     <option value="">-- Pilih Instansi DUDI --</option>
                                     @foreach ($dudis ?? [] as $dudi)
-                                        @php
-                                            $mentor = \App\Models\User::find($dudi->mentor_id);
-                                        @endphp
                                         <option value="{{ $dudi->tempat_dudi }}"
                                             {{ ($selectedDudi ?? '') == $dudi->tempat_dudi ? 'selected' : '' }}>
-                                            {{ $dudi->tempat_dudi }} (Mentor: {{ $mentor->name ?? 'Belum ditentukan' }})
+                                            {{ $dudi->tempat_dudi }} (Mentor: {{ $dudi->mentor_name ?? 'Belum ditentukan' }})
                                         </option>
                                     @endforeach
                                 </select>
@@ -405,7 +402,7 @@
                                 <tbody>
                                     @forelse($siswasBimbingan ?? [] as $siswa)
                                         @php
-                                            $grade = DB::table('grades')->where('student_id', $siswa->id)->first();
+                                            $grade = $siswa->grade;
                                         @endphp
                                         <tr class="hover:bg-slate-50 odd:bg-white even:bg-slate-50/40">
                                             <td class="py-3.5 px-4">

@@ -31,15 +31,20 @@ class PembimbingController extends Controller
         // --- LANGKAH 2: Hitung Statistik Ringkasan Kartu Atas ---
         $totalSiswaBinaan = $allSiswa->count();
 
-        // Ambil daftar DUDIKA unik beserta mentor_id langsung dari koleksi $allSiswa (tanpa N+1 query)
+        // Ambil daftar DUDIKA unik beserta nama mentornya tanpa N+1 query di Blade
         $mentorByDudi = $allSiswa->whereNotNull('mentor_id')->pluck('mentor_id', 'tempat_dudi');
+        $mentorNames = User::whereIn('id', $mentorByDudi->values()->unique())->pluck('name', 'id');
+
         $dudis = $allSiswa
             ->unique('tempat_dudi')
             ->values()
-            ->map(function (User $item) use ($mentorByDudi): object {
+            ->map(function (User $item) use ($mentorByDudi, $mentorNames): object {
+                $mentorId = $mentorByDudi->get($item->tempat_dudi);
+
                 return (object) [
                     'tempat_dudi' => $item->tempat_dudi,
-                    'mentor_id' => $mentorByDudi->get($item->tempat_dudi),
+                    'mentor_id' => $mentorId,
+                    'mentor_name' => $mentorId ? ($mentorNames->get($mentorId) ?? 'Belum ditentukan') : 'Belum ditentukan',
                 ];
             });
 
@@ -63,35 +68,6 @@ class PembimbingController extends Controller
                 ->get();
         }
 
-        // --- LANGKAH 4: Filter Siswa untuk Tab Monitoring ---
-        $selectedMonitoringDudi = $request->input('monitoring_dudi', $dudis->first()->tempat_dudi ?? null);
-        $siswasMonitoring = collect();
-        if ($selectedMonitoringDudi) {
-            $siswasMonitoring = User::where('role', 'siswa')
-                ->where('tempat_dudi', $selectedMonitoringDudi)
-                ->withCount([
-                    'attendances as hadir_count' => function ($q) {
-                        $q->where(function ($sub) {
-                            $sub->where('status', 'like', '%Hadir%')
-                                ->orWhere('status', 'like', '%Diluar%');
-                        });
-                    },
-                    'attendances as izin_count' => function ($q) {
-                        $q->where('status', 'like', '%Izin%');
-                    },
-                    'attendances as sakit_count' => function ($q) {
-                        $q->where('status', 'like', '%Sakit%');
-                    },
-                    'attendances as diluar_radius_count' => function ($q) {
-                        $q->where('status', 'like', '%Diluar%');
-                    },
-                ])
-                ->with(['logbooks' => function ($q) {
-                    $q->latest('created_at');
-                }])
-                ->get();
-        }
-
         return view('dashboards.pembimbing', compact(
             'user',
             'totalSiswaBinaan',
@@ -100,9 +76,7 @@ class PembimbingController extends Controller
             'dudis',
             'dudiGroups',
             'selectedDudi',
-            'siswasBimbingan',
-            'selectedMonitoringDudi',
-            'siswasMonitoring'
+            'siswasBimbingan'
         ));
     }
 

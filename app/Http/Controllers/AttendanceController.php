@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\Attendance;
+use App\Models\Setting;
 use App\Services\GeolocationService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -28,79 +30,90 @@ class AttendanceController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        if (Setting::get('status_lockdown', 'buka') === 'tutup') {
+            return back()->withErrors([
+                'error' => 'Periode PKL sedang ditutup oleh Admin Pokja Hubin.',
+            ]);
+        }
+
         $user = Auth::user();
         $timezone = config('app.timezone', 'Asia/Jakarta');
         $today = Carbon::now($timezone)->toDateString();
         $currentTime = Carbon::now($timezone)->format('H:i:s');
 
-        $attendance = Attendance::where('user_id', $user->id)->where('tanggal', $today)->first();
-        $isCheckIn = $attendance === null;
+        return DB::transaction(function () use ($request, $user, $today, $currentTime): RedirectResponse {
+            $attendance = Attendance::where('user_id', $user->id)
+                ->where('tanggal', $today)
+                ->lockForUpdate()
+                ->first();
+            $isCheckIn = $attendance === null;
 
-        $rules = [
-            'status' => 'required|in:Hadir,Izin,Sakit',
-            'alasan' => 'nullable|string|max:255',
-            'lat' => 'required_if:status,Hadir|nullable|numeric|between:-90,90',
-            'lng' => 'required_if:status,Hadir|nullable|numeric|between:-180,180',
-            'foto_realtime' => ($isCheckIn && $request->input('status') === 'Hadir')
-                ? 'required|string'
-                : 'nullable|string',
-        ];
+            $rules = [
+                'status' => 'required|in:Hadir,Izin,Sakit',
+                'alasan' => 'nullable|string|max:255',
+                'lat' => 'required_if:status,Hadir|nullable|numeric|between:-90,90',
+                'lng' => 'required_if:status,Hadir|nullable|numeric|between:-180,180',
+                'foto_realtime' => ($isCheckIn && $request->input('status') === 'Hadir')
+                    ? 'required|string'
+                    : 'nullable|string',
+            ];
 
-        $request->validate($rules, [
-            'lat.required_if' => 'Koordinat garis lintang (latitude) wajib disertakan untuk presensi Hadir.',
-            'lng.required_if' => 'Koordinat garis bujur (longitude) wajib disertakan untuk presensi Hadir.',
-            'foto_realtime.required' => 'Foto kamera realtime wajib diambil untuk verifikasi kehadiran.',
-        ]);
+            $request->validate($rules, [
+                'lat.required_if' => 'Koordinat garis lintang (latitude) wajib disertakan untuk presensi Hadir.',
+                'lng.required_if' => 'Koordinat garis bujur (longitude) wajib disertakan untuk presensi Hadir.',
+                'foto_realtime.required' => 'Foto kamera realtime wajib diambil untuk verifikasi kehadiran.',
+            ]);
 
-        if (! $isCheckIn) {
-            if (empty($attendance->jam_pulang)) {
-                $attendance->update([
-                    'jam_pulang' => $currentTime,
-                ]);
+            if (! $isCheckIn) {
+                if (empty($attendance->jam_pulang)) {
+                    $attendance->update([
+                        'jam_pulang' => $currentTime,
+                    ]);
 
-                return redirect('/dashboard/siswa#attendance')->with('success', 'Presensi pulang berhasil dicatat!');
+                    return redirect('/dashboard/siswa#attendance')->with('success', 'Presensi pulang berhasil dicatat!');
+                }
+
+                return redirect('/dashboard/siswa#attendance')->with('info', 'Anda sudah menyelesaikan presensi hari ini.');
             }
 
-            return redirect('/dashboard/siswa#attendance')->with('info', 'Anda sudah menyelesaikan presensi hari ini.');
-        }
+            $pilihanStatus = $request->status;
+            $jarakKeterangan = '';
+            $photoPath = null;
+            $dudi = $this->geolocation->resolveDudiCoordinates($user);
+            $lokasiDudi = $dudi['location_name'];
 
-        $pilihanStatus = $request->status;
-        $jarakKeterangan = '';
-        $photoPath = null;
-        $dudi = $this->geolocation->resolveDudiCoordinates($user);
-        $lokasiDudi = $dudi['location_name'];
+            if ($pilihanStatus === 'Hadir') {
+                $photoPath = $this->storeRealtimePhoto(
+                    (string) $request->input('foto_realtime'),
+                    $user->id,
+                    $today
+                );
 
-        if ($pilihanStatus === 'Hadir') {
-            $photoPath = $this->storeRealtimePhoto(
-                (string) $request->input('foto_realtime'),
-                $user->id,
-                $today
-            );
+                $evaluation = $this->geolocation->evaluateAttendanceLocation(
+                    $user,
+                    (float) $request->lat,
+                    (float) $request->lng
+                );
 
-            $evaluation = $this->geolocation->evaluateAttendanceLocation(
-                $user,
-                (float) $request->lat,
-                (float) $request->lng
-            );
+                $pilihanStatus = $evaluation['status'];
+                $jarakKeterangan = $evaluation['note'];
+            } elseif ($pilihanStatus === 'Izin' || $pilihanStatus === 'Sakit') {
+                $jarakKeterangan = 'Keterangan '.$pilihanStatus.($request->alasan ? ': '.$request->alasan : '');
+            }
 
-            $pilihanStatus = $evaluation['status'];
-            $jarakKeterangan = $evaluation['note'];
-        } elseif ($pilihanStatus === 'Izin' || $pilihanStatus === 'Sakit') {
-            $jarakKeterangan = 'Keterangan '.$pilihanStatus.($request->alasan ? ': '.$request->alasan : '');
-        }
+            Attendance::create([
+                'user_id' => $user->id,
+                'tanggal' => $today,
+                'jam_masuk' => $currentTime,
+                'jam_pulang' => ($pilihanStatus === 'Izin' || $pilihanStatus === 'Sakit') ? $currentTime : null,
+                'status' => $pilihanStatus,
+                'alasan' => $jarakKeterangan,
+                'foto' => $photoPath,
+                'lokasi' => $lokasiDudi,
+            ]);
 
-        Attendance::create([
-            'user_id' => $user->id,
-            'tanggal' => $today,
-            'jam_masuk' => $currentTime,
-            'jam_pulang' => ($pilihanStatus === 'Izin' || $pilihanStatus === 'Sakit') ? $currentTime : null,
-            'status' => $pilihanStatus,
-            'alasan' => $jarakKeterangan,
-            'foto' => $photoPath,
-            'lokasi' => $lokasiDudi,
-        ]);
-
-        return redirect('/dashboard/siswa#attendance')->with('success', 'Presensi berhasil dicatat!');
+            return redirect('/dashboard/siswa#attendance')->with('success', 'Presensi berhasil dicatat!');
+        });
     }
 
     /**

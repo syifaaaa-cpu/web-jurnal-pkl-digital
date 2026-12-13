@@ -53,7 +53,14 @@ class MentorController extends Controller
             })
             ->count();
 
-        return view('dashboards.mentor-dudi', compact('siswas', 'logbooks', 'totalSiswa', 'perluValidasi', 'hadirHariIni'));
+        $recentAttendances = Attendance::whereIn('user_id', $studentIds)
+            ->with('user')
+            ->orderBy('tanggal', 'desc')
+            ->orderBy('id', 'desc')
+            ->limit(10)
+            ->get();
+
+        return view('dashboards.mentor-dudi', compact('siswas', 'logbooks', 'totalSiswa', 'perluValidasi', 'hadirHariIni', 'recentAttendances'));
     }
 
     /**

@@ -101,10 +101,20 @@
             <div class="recipient-label">Sertifikat ini diberikan dengan bangga kepada:</div>
             <div class="recipient-name">{{ $siswa->name }}</div>
 
+            @php
+                $predikatLabel = match ($siswa->grade?->predikat) {
+                    'A' => 'SANGAT BAIK (A)',
+                    'B' => 'BAIK (B)',
+                    'C' => 'CUKUP (C)',
+                    'D' => 'KURANG (D)',
+                    default => 'BAIK',
+                };
+            @endphp
+
             <div class="certificate-body">
                 Telah sukses menyelesaikan kegiatan <b>Praktik Kerja Lapangan (PKL)</b> di Industri Mitra
                 <b>{{ $siswa->tempat_dudi ?? 'DUDI Mitra SMKN 1 Depok' }}</b>
-                mulai dari periode yang telah ditentukan dengan predikat <b>SANGAT BAIK</b>,
+                mulai dari periode yang telah ditentukan dengan predikat <b>{{ $predikatLabel }}</b>,
                 serta menunjukkan dedikasi, kedisiplinan, dan kompetensi keahlian yang tinggi.
             </div>
 

@@ -254,6 +254,78 @@
                             </table>
                         </div>
                     </div>
+
+                    <!-- Recent Attendance & Photo Proof -->
+                    <div class="bg-white rounded-xl shadow-sm p-4 sm:p-6 space-y-4">
+                        <div>
+                            <h4 class="font-bold text-primary text-base sm:text-lg">Presensi &amp; Foto Bukti Terbaru</h4>
+                            <p class="text-xs text-slate-500">Verifikasi kehadiran dan foto kamera realtime siswa bimbingan Anda.</p>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                                <thead>
+                                    <tr class="bg-slate-50 text-xs font-semibold text-slate-500 uppercase">
+                                        <th class="py-3 px-4">Nama Siswa</th>
+                                        <th class="py-3 px-4">Tanggal</th>
+                                        <th class="py-3 px-4">Jam Masuk / Pulang</th>
+                                        <th class="py-3 px-4">Status</th>
+                                        <th class="py-3 px-4 text-center">Foto Bukti</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @forelse($recentAttendances ?? [] as $att)
+                                        <tr class="hover:bg-slate-50 odd:bg-white even:bg-slate-50/40">
+                                            <td class="py-3.5 px-4 font-semibold text-slate-800 whitespace-nowrap">
+                                                {{ $att->user->name ?? 'Siswa' }}
+                                            </td>
+                                            <td class="py-3.5 px-4 text-slate-500 whitespace-nowrap">
+                                                {{ \Carbon\Carbon::parse($att->tanggal)->format('d M Y') }}
+                                            </td>
+                                            <td class="py-3.5 px-4 text-slate-600 whitespace-nowrap tabular-nums">
+                                                {{ $att->jam_masuk ? \Carbon\Carbon::parse($att->jam_masuk)->format('H:i') : '-' }}
+                                                /
+                                                {{ $att->jam_pulang ? \Carbon\Carbon::parse($att->jam_pulang)->format('H:i') : '-' }}
+                                            </td>
+                                            <td class="py-3.5 px-4 whitespace-nowrap">
+                                                @if (str_contains($att->status, 'Diluar'))
+                                                    <span class="inline-flex items-center gap-1.5 text-rose-700 font-semibold">
+                                                        <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>Diluar Radius DUDI
+                                                    </span>
+                                                @elseif ($att->status === 'Izin')
+                                                    <span class="inline-flex items-center gap-1.5 text-secondary font-semibold">
+                                                        <span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>Izin
+                                                    </span>
+                                                @elseif ($att->status === 'Sakit')
+                                                    <span class="inline-flex items-center gap-1.5 text-amber-700 font-semibold">
+                                                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Sakit
+                                                    </span>
+                                                @else
+                                                    <span class="inline-flex items-center gap-1.5 text-emerald-700 font-semibold">
+                                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Hadir
+                                                    </span>
+                                                @endif
+                                            </td>
+                                            <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                                                @if ($att->foto)
+                                                    <a href="{{ route('attendance.photo', $att->id) }}" target="_blank" rel="noopener noreferrer"
+                                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 text-secondary hover:bg-blue-100 rounded-lg text-xs font-semibold transition">
+                                                        <i class="fa-solid fa-camera"></i>
+                                                        <span>Lihat Foto</span>
+                                                    </a>
+                                                @else
+                                                    <span class="text-xs text-slate-400">Tidak Ada</span>
+                                                @endif
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="5" class="text-center py-6 text-slate-400 text-sm">Belum ada catatan presensi siswa bimbingan.</td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- TAB 2: SISWA BIMBINGAN -->

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Grade;
 use App\Models\Logbook;
+use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -79,5 +80,76 @@ class AuditSecurityAndRefactorTest extends TestCase
         ]);
 
         $response->assertNotFound();
+    }
+
+    public function test_approved_logbook_cannot_be_edited_by_student(): void
+    {
+        $student = User::factory()->create(['role' => 'siswa', 'status' => 'approved']);
+        $logbook = Logbook::create([
+            'user_id' => $student->id,
+            'tanggal' => now()->toDateString(),
+            'jam_kerja' => '08:00 - 17:00',
+            'judul_kegiatan' => 'Judul Awal',
+            'deskripsi' => 'Deskripsi Awal',
+            'status' => 'Approved',
+        ]);
+
+        $response = $this->actingAs($student)->put(route('siswa.logbook.update', $logbook->id), [
+            'tanggal' => now()->toDateString(),
+            'jam_kerja' => '08:00 - 17:00',
+            'judul_kegiatan' => 'Judul Diubah',
+            'deskripsi' => 'Deskripsi Diubah',
+        ]);
+
+        $response->assertSessionHasErrors('error');
+        $this->assertDatabaseHas('logbooks', [
+            'id' => $logbook->id,
+            'judul_kegiatan' => 'Judul Awal',
+            'status' => 'Approved',
+        ]);
+    }
+
+    public function test_ungraded_student_cannot_download_certificate(): void
+    {
+        $student = User::factory()->create(['role' => 'siswa', 'status' => 'approved']);
+
+        $response = $this->actingAs($student)->get(route('export.sertifikat'));
+
+        $response->assertForbidden();
+    }
+
+    public function test_lockdown_blocks_attendance_and_logbook_submission(): void
+    {
+        Setting::set('status_lockdown', 'tutup');
+
+        $student = User::factory()->create(['role' => 'siswa', 'status' => 'approved']);
+
+        $attendanceResponse = $this->actingAs($student)->post(route('attendance.store'), [
+            'status' => 'Izin',
+            'alasan' => 'Sakit',
+        ]);
+        $attendanceResponse->assertSessionHasErrors('error');
+
+        $logbookResponse = $this->actingAs($student)->post(route('siswa.logbook.store'), [
+            'tanggal' => now()->toDateString(),
+            'jam_kerja' => '08:00 - 17:00',
+            'judul_kegiatan' => 'Test',
+            'deskripsi' => 'Test deskripsi',
+        ]);
+        $logbookResponse->assertSessionHasErrors('error');
+    }
+
+    public function test_future_date_logbook_is_rejected(): void
+    {
+        $student = User::factory()->create(['role' => 'siswa', 'status' => 'approved']);
+
+        $response = $this->actingAs($student)->post(route('siswa.logbook.store'), [
+            'tanggal' => now()->addDay()->toDateString(),
+            'jam_kerja' => '08:00 - 17:00',
+            'judul_kegiatan' => 'Kegiatan Besok',
+            'deskripsi' => 'Belum terjadi',
+        ]);
+
+        $response->assertSessionHasErrors('tanggal');
     }
 }

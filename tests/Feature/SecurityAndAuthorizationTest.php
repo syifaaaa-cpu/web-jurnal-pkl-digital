@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Grade;
 use App\Models\Logbook;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -190,6 +191,13 @@ class SecurityAndAuthorizationTest extends TestCase
             'role' => 'siswa',
             'name' => 'Siswa Mandiri',
             'tempat_dudi' => 'PT Teknologi Digital',
+        ]);
+
+        Grade::create([
+            'student_id' => $student->id,
+            'nilai_dudi' => 88,
+            'nilai_akhir' => 88,
+            'predikat' => 'A',
         ]);
 
         $response = $this->actingAs($student)->get(route('export.sertifikat', ['student_id' => $student->id]));

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Logbook;
+use App\Models\Setting;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,9 +34,15 @@ class LogbookController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        if (Setting::get('status_lockdown', 'buka') === 'tutup') {
+            return back()->withErrors([
+                'error' => 'Periode PKL sedang ditutup oleh Admin Pokja Hubin.',
+            ]);
+        }
+
         // --- LANGKAH 1: Validasi Masukan Jurnal Harian ---
         $request->validate([
-            'tanggal' => 'required|date',
+            'tanggal' => 'required|date|before_or_equal:today',
             'jam_kerja' => 'required|string|max:50',
             'judul_kegiatan' => 'required|string|max:255',
             'deskripsi' => 'required|string',
@@ -61,8 +68,12 @@ class LogbookController extends Controller
     {
         $logbook = Logbook::where('user_id', Auth::id())->findOrFail((int) $id);
 
+        if ($logbook->status === 'Approved') {
+            return back()->withErrors(['error' => 'Logbook yang sudah disetujui mentor tidak dapat diubah.']);
+        }
+
         $request->validate([
-            'tanggal' => 'required|date',
+            'tanggal' => 'required|date|before_or_equal:today',
             'jam_kerja' => 'required|string|max:50',
             'judul_kegiatan' => 'required|string|max:255',
             'deskripsi' => 'required|string',
