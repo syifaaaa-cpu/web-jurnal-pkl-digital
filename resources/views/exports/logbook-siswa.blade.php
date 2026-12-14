@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Logbook Harian PKL - {{ $siswa->name }}</title>
+    <style>
+        body { font-family: sans-serif; font-size: 12px; color: #333; line-height: 1.4; padding: 20px; }
+        .header { text-align: center; border-bottom: 2px solid #0b1c3d; padding-bottom: 10px; margin-bottom: 20px; }
+        .header h2, .header h3 { margin: 2px 0; color: #0b1c3d; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: left; }
+        th { background-color: #f1f5f9; color: #0b1c3d; font-size: 11px; text-transform: uppercase; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h3>PEMERINTAH PROVINSI JAWA BARAT</h3>
+        <h3>DINAS PENDIDIKAN - CABANG DINAS WILAYAH II</h3>
+        <h2>SMK NEGERI 1 DEPOK</h2>
+        <p style="font-size: 10px; margin: 2px 0;">Jl. Raya Tapos, Gg. Bhakti Suci No. 100, Cimpaeun, Tapos, Kota Depok, Jawa Barat 16459</p>
+        <p style="font-size: 10px; margin: 2px 0;">Telp: (021) 8790-7233 | Email: smkn1depok@gmail.com | Website: www.smkn1depok.sch.id</p>
+        <hr style="border: 1px solid #0b1c3d; margin: 10px 0;">
+        <h3 style="margin-top: 10px;">LOGBOOK / JURNAL HARIAN PRAKTIK KERJA LAPANGAN</h3>
+        <p>Nama Siswa: <b>{{ $siswa->name }}</b> | Tempat DUDI: <b>{{ $siswa->tempat_dudi ?? '-' }}</b></p>
+    </div>
+    <table>
+        <thead>
+            <tr>
+                <th>No</th>
+                <th>Tanggal</th>
+                <th>Aktivitas / Pekerjaan</th>
+                <th>Status</th>
+                <th>Catatan Mentor</th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse ($logbooks as $index => $lb)
+                <tr>
+                    <td>{{ $index + 1 }}</td>
+                    <td>{{ date('d-m-Y', strtotime($lb->tanggal ?? $lb->created_at)) }}</td>
+                    <td>{{ $lb->judul_kegiatan ?? $lb->deskripsi ?? 'Aktivitas harian PKL' }}</td>
+                    <td><b>{{ $lb->status ?? 'Pending' }}</b></td>
+                    <td>{{ $lb->catatan_mentor ?? '-' }}</td>
+                </tr>
+            @empty
+                <tr>
+                    <td colspan="5" style="text-align: center; color: #777;">Belum ada catatan logbook.</td>
+                </tr>
+            @endforelse
+        </tbody>
+    </table>
+</body>
+</html>
