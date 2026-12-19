@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Controller AdminController menangani seluruh fungsi Administrator Pusat (Pokja Hubin):
@@ -483,4 +484,125 @@ class AdminController extends Controller
 
         return back()->with('success', 'Pengaturan notifikasi berhasil diperbarui!');
     }
+   public function importSiswa(Request $request): RedirectResponse
+{
+    $request->validate([
+        'file_siswa' => 'required|file|mimes:csv,txt|max:5120',
+    ]);
+
+    $path = $request->file('file_siswa')->getRealPath();
+    $handle = fopen($path, 'r');
+    if ($handle === false) {
+        return back()->withErrors(['error' => 'File import tidak dapat dibaca.']);
+    }
+
+    // Deteksi otomatis delimiter koma (,) atau titik koma (;)
+    $sampleLine = fgets($handle);
+    if ($sampleLine === false || trim($sampleLine) === '') {
+        fclose($handle);
+        return back()->withErrors(['error' => 'Header file import kosong atau tidak valid.']);
+    }
+    $delimiter = substr_count($sampleLine, ';') > substr_count($sampleLine, ',') ? ';' : ',';
+    rewind($handle);
+
+    $headerRow = fgetcsv($handle, 0, $delimiter);
+    if (!$headerRow) {
+        fclose($handle);
+        return back()->withErrors(['error' => 'Header file import kosong atau tidak valid.']);
+    }
+
+    $headers = array_map(function ($col) {
+        $clean = preg_replace('/^\xEF\xBB\xBF/', '', (string) $col);
+        return strtolower(trim($clean));
+    }, $headerRow);
+
+    $diproses = 0;
+    $dilewati = 0;
+
+    DB::beginTransaction();
+    try {
+        while (($row = fgetcsv($handle, 0, $delimiter)) !== false) {
+            if (count(array_filter($row, fn ($v) => trim((string) $v) !== '')) === 0) {
+                continue;
+            }
+
+            $data = array_combine($headers, array_pad($row, count($headers), null));
+
+            $nis = trim((string) ($data['nis'] ?? ''));
+            $nama = trim((string) ($data['name'] ?? $data['nama'] ?? ''));
+            $email = trim((string) ($data['email'] ?? ''));
+            $rawDept = strtoupper(preg_replace('/\s+/', ' ', trim((string) ($data['departemen'] ?? $data['jurusan'] ?? ''))));
+            $kelas = preg_replace('/\s+/', ' ', trim((string) ($data['kelas'] ?? $data['rombel'] ?? '')));
+            $tempatDudi = preg_replace('/\s+/', ' ', trim((string) ($data['tempat_dudi'] ?? $data['dudi'] ?? '')));
+            $nisn = trim((string) ($data['nisn'] ?? ''));
+
+            if ($nis === '' || $nama === '') {
+                $dilewati++;
+                continue;
+            }
+
+            if ($email === '') {
+                $email = $nis . '@siswa.smkn1depok.sch.id';
+            }
+
+            $deptValid = match ($rawDept) {
+                'PPLG', 'RPL', 'TPLG' => 'PPLG',
+                'AKL', 'AK', 'AKUNTANSI', 'AKUTANSI' => 'Akuntansi',
+                'TKR', 'TBSM', 'TO', 'TEKNIK OTOMOTIF', 'OTOMOTIF' => 'Teknik Otomotif',
+                'DKV', 'MM', 'DESAIN KOMUNIKASI VISUAL' => 'Desain Komunikasi Visual',
+                '' => null,
+                default => $rawDept,
+            };
+
+            User::updateOrCreate(
+                ['nis' => $nis],
+                [
+                    'name' => $nama,
+                    'email' => $email,
+                    'nisn' => $nisn !== '' ? $nisn : null,
+                    'role' => 'siswa',
+                    'status' => 'approved',
+                    'departemen' => $deptValid,
+                    'kelas' => $kelas !== '' ? $kelas : null,
+                    'tempat_dudi' => $tempatDudi !== '' ? $tempatDudi : null,
+                    'password' => Hash::make($nis),
+                ]
+            );
+
+            $diproses++;
+        }
+
+        fclose($handle);
+        DB::commit();
+
+        return back()->with('success', "Import data siswa selesai: {$diproses} data tersimpan/diperbarui, {$dilewati} baris dilewati.");
+    } catch (\Throwable $e) {
+        if (is_resource($handle)) {
+            fclose($handle);
+        }
+        DB::rollBack();
+
+        return back()->withErrors(['error' => 'Gagal memproses file import: ' . $e->getMessage()]);
+    }
+}
+public function resetSiswa(Request $request): RedirectResponse
+{
+    $request->validate([
+        'konfirmasi_hapus' => 'required|in:HAPUS',
+    ], [
+        'konfirmasi_hapus.in' => 'Ketik kata HAPUS dengan huruf kapital untuk mengonfirmasi penghapusan data siswa.',
+    ]);
+
+    DB::beginTransaction();
+    try {
+        $jumlahTerhapus = User::where('role', 'siswa')->delete();
+        DB::commit();
+
+        return back()->with('success', "Seluruh data siswa ({$jumlahTerhapus} akun) berhasil dihapus. Silakan import data angkatan baru.");
+    } catch (\Throwable $e) {
+        DB::rollBack();
+
+        return back()->withErrors(['error' => 'Gagal menghapus data siswa: ' . $e->getMessage()]);
+    }
+}
 }

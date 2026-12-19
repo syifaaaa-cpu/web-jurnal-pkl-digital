@@ -57,6 +57,8 @@ class User extends Authenticatable
         'dudi_lat',
         'dudi_lng',
         'mentor_id',
+        'kelas',
+        'tempat_dudi',
     ];
 
     /**

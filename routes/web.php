@@ -90,3 +90,15 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/export/sertifikat', [AdminController::class, 'exportSertifikat'])->name('export.sertifikat')->middleware('throttle:6,1');
     Route::get('/attendance/{attendance}/photo', [AttendanceController::class, 'showPhoto'])->name('attendance.photo');
 });
+
+//f. Rute nilai sidang pembimbing
+Route::post('/dashboard/pembimbing/sidang', [PembimbingController::class, 'simpanNilaiSidang'])
+    ->name('pembimbing.sidang.store');
+
+// G. Rute untuk mengimpor data siswa dari file Excel (Admin)
+Route::post('/dashboard/admin/import-siswa', [AdminController::class, 'importSiswa'])
+    ->name('admin.import.siswa');
+
+// H. reset data siswa dari file Excel (Admin)
+Route::delete('/dashboard/admin/import-siswa/reset', [AdminController::class, 'resetSiswa'])
+    ->name('admin.import.siswa.reset');
